@@ -148,7 +148,7 @@ HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Nova Realistic Cow LIVE</title>
+<title>🐮 تحدي البقرة التفاعلي</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -467,7 +467,7 @@ HTML = r"""<!DOCTYPE html>
   <div id="flash" class="flash"></div>
 
   <div class="top-hud">
-    <div class="live-badge"><span class="live-dot"></span> LIVE FEST 26</div>
+    <div class="live-badge"><span class="live-dot"></span> تحدي البقرة 🐮</div>
     <div class="viewer-pill">
       <span>👁️ <b id="viewers">242</b></span>
       <span>💎 <b id="diamonds">0</b></span>
