@@ -1,0 +1,16 @@
+{
+  "name": "cow-live-game",
+  "version": "1.0.0",
+  "description": "Interactive TikTok Live Cow Game",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "latest",
+    "ws": "latest"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
