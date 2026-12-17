@@ -147,12 +147,14 @@ HTML = r"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Nova Realistic Cow LIVE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>🐮 تحدي البقرة التفاعلي</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
-  html, body { width: 100vw; height: 100vh; overflow: hidden; background: #1a0d08; }
+  html, body { width: 100vw; height: 100dvh; overflow: hidden; background: #1a0d08; }
+  body.clean { cursor: none; }
+  body.clean .quick-bar.hidden { opacity: 0; pointer-events: none; }
 
   .stage { position: relative; width: 100%; height: 100%; overflow: hidden; background: #2a150c; }
 
@@ -443,7 +445,8 @@ HTML = r"""<!DOCTYPE html>
 
   .quick-bar {
     position: absolute; bottom: 2%; left: 8px; z-index: 28;
-    display: flex; gap: 5px;
+    display: flex; gap: 5px; flex-wrap: wrap;
+    transition: opacity .4s ease;
   }
   .mini-btn {
     background: rgba(0,0,0,.7); color: #fff; border: 1px solid rgba(255,255,255,.25);
@@ -466,8 +469,8 @@ HTML = r"""<!DOCTYPE html>
   <div id="vignette" class="vignette"></div>
   <div id="flash" class="flash"></div>
 
-  <div class="top-hud">
-    <div class="live-badge"><span class="live-dot"></span> LIVE FEST 26</div>
+  <div class="top-hud" ondblclick="toggleQuickBar()">
+    <div class="live-badge"><span class="live-dot"></span> تحدي البقرة 🐮</div>
     <div class="viewer-pill">
       <span>👁️ <b id="viewers">242</b></span>
       <span>💎 <b id="diamonds">0</b></span>
@@ -666,9 +669,10 @@ HTML = r"""<!DOCTYPE html>
 
   <canvas id="fxCanvas"></canvas>
 
-  <div class="quick-bar">
+  <div id="quickBar" class="quick-bar">
     <button class="mini-btn" id="audioBtn" onclick="unlockAudio()">🔊 الصوت</button>
     <button class="mini-btn" id="ttsBtn" onclick="toggleTTS()">🗣️ صوت التعليق</button>
+    <button class="mini-btn" onclick="goClean()">⛶ بث نظيف</button>
   </div>
 </div>
 
@@ -690,6 +694,7 @@ HTML = r"""<!DOCTYPE html>
   const diamondsEl = document.getElementById('diamonds');
   const viewersEl = document.getElementById('viewers');
   const lbList = document.getElementById('lbList');
+  const quickBar = document.getElementById('quickBar');
 
   let state = { mood: 85, spice: 0, diamonds: 0, combo: 0, comboTimer: null, fever: false };
   let queue = [];
@@ -697,6 +702,22 @@ HTML = r"""<!DOCTYPE html>
   let audioCtx = null;
   let ttsEnabled = true;
   let arabicVoice = null;
+
+  function goClean() {
+    unlockAudioSilent();
+    const el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen().catch(()=>{});
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    if (screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock('portrait').catch(()=>{});
+    }
+    document.body.classList.add('clean');
+    setTimeout(() => { quickBar.classList.add('hidden'); }, 1200);
+  }
+
+  function toggleQuickBar() {
+    quickBar.classList.toggle('hidden');
+  }
 
   function pickArabicVoice() {
     if (!('speechSynthesis' in window)) return;
