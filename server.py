@@ -199,37 +199,50 @@ HTML = r"""<!DOCTYPE html>
     75% { transform: translate(9px, 6px) scale(1.02); }
   }
 
+  /* إطار اللوحة الذهبي */
   .frame {
-    position: absolute; top: 16%; left: 53%; transform: translateX(-50%);
-    width: 41%; height: 14%;
+    position: absolute; top: 15.5%; left: 54%; transform: translateX(-50%);
+    width: 40%; height: 15%;
     background: linear-gradient(135deg, #fff2b2, #d49b2a 30%, #7d4c07 60%, #ffdf80 90%);
-    padding: 5px; border-radius: 6px; z-index: 6;
-    box-shadow: 0 14px 35px rgba(0,0,0,.65), inset 0 0 8px #fff8d6;
+    padding: 6px; border-radius: 5px; z-index: 6;
+    box-shadow: 0 14px 35px rgba(0,0,0,.7), inset 0 0 8px #fff8d6;
   }
   .frame-inner {
-    width: 100%; height: 100%; overflow: hidden; position: relative;
-    background: linear-gradient(180deg, #78c4f2 0%, #b6e2ff 52%, #5fb034 52%, #3f8520 100%);
-    display: flex; align-items: center; justify-content: space-around;
+    width: 100%; height: 100%; overflow: hidden; position: relative; border-radius: 2px;
   }
-  .frame-inner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+  .frame-inner svg { width: 100%; height: 100%; display: block; }
 
-  .chair-glow {
-    position: absolute; bottom: 8%; left: 50%; transform: translateX(-50%);
-    width: 84vw; max-width: 760px; height: 58vh;
-    background: radial-gradient(circle at 50% 28%, rgba(255,185,210,.75), rgba(235,90,135,.35) 65%, transparent 78%);
-    filter: blur(12px); z-index: 3;
+  /* الكرسي الوردي الفرو */
+  .pink-chair {
+    position: absolute; bottom: 4%; left: 50%; transform: translateX(-50%);
+    width: 88vw; max-width: 720px; height: 58vh;
+    background:
+      radial-gradient(circle at 50% 18%, rgba(255,220,232,.9), rgba(255,135,172,.85) 45%, rgba(205,75,115,.9) 85%),
+      repeating-radial-gradient(circle at 30% 30%, rgba(255,255,255,.14) 0, rgba(255,255,255,.14) 3px, transparent 4px, transparent 10px);
+    border-radius: 90px 90px 40px 40px;
+    box-shadow: inset 0 0 55px rgba(255,255,255,.55), 0 20px 50px rgba(0,0,0,.6);
+    z-index: 3;
   }
 
   .cow-container {
-    position: absolute; bottom: 4%; left: 50%; transform: translateX(-50%);
-    width: 78vw; max-width: 680px; height: 66vh;
+    position: absolute; bottom: 5%; left: 50%; transform: translateX(-50%);
+    width: 82vw; max-width: 660px; height: 68vh;
     z-index: 7; pointer-events: auto; cursor: pointer;
     transition: transform .22s cubic-bezier(.2,.9,.3,1.3), filter .22s ease;
-    filter: drop-shadow(0 18px 24px rgba(0,0,0,.7));
+    filter: drop-shadow(0 20px 26px rgba(0,0,0,.75));
     display: flex; align-items: flex-end; justify-content: center;
   }
-  #cowCanvas { width: 100%; height: 100%; object-fit: contain; display: none; }
-  #cowFallback { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 16px 20px rgba(0,0,0,.5)); }
+  #cowSvg { width: 100%; height: 100%; overflow: visible; }
+
+  /* رمش العيون */
+  .eye-lid {
+    transform-origin: center;
+    animation: blinkEyes 4.2s infinite;
+  }
+  @keyframes blinkEyes {
+    0%, 92%, 100% { transform: scaleY(1); }
+    95%, 97% { transform: scaleY(0.08); }
+  }
 
   .cow-container.idle { animation: breathe 3.2s ease-in-out infinite; }
   @keyframes breathe {
@@ -280,7 +293,7 @@ HTML = r"""<!DOCTYPE html>
   }
 
   .crown-3d {
-    position: absolute; top: 2%; left: 50%; transform: translateX(-50%) translateY(-120px) scale(.4);
+    position: absolute; top: 1%; left: 50%; transform: translateX(-50%) translateY(-120px) scale(.4);
     font-size: clamp(60px, 14vw, 130px); z-index: 12; opacity: 0;
     filter: drop-shadow(0 0 25px #ffd700) drop-shadow(0 8px 10px rgba(0,0,0,.6));
     pointer-events: none;
@@ -295,7 +308,7 @@ HTML = r"""<!DOCTYPE html>
   }
 
   .svg-crown {
-    position: absolute; top: 6%; left: 50%; transform: translateX(-50%);
+    position: absolute; top: 3%; left: 50%; transform: translateX(-50%);
     width: 28%; z-index: 10; opacity: 0; transition: opacity .25s, transform .25s;
     pointer-events: none;
   }
@@ -485,17 +498,61 @@ HTML = r"""<!DOCTYPE html>
   <div id="comboBadge" class="combo-badge">COMBO x2</div>
 
   <div id="camera" class="camera">
+    <!-- اللوحة الفوقية (مرسومة SVG بدون rate limit) -->
     <div class="frame">
       <div class="frame-inner">
-        <img id="paintingAi" alt="" />
-        <span class="p-cow" style="font-size:3.8vw">🐄</span>
-        <span class="p-cow" style="font-size:4.8vw">🐄</span>
-        <span class="p-cow" style="font-size:3.8vw">🐄</span>
+        <svg viewBox="0 0 400 150" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6ec4f7"/>
+              <stop offset="100%" stop-color="#c8ecff"/>
+            </linearGradient>
+            <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6cc23f"/>
+              <stop offset="100%" stop-color="#3b7e18"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="150" fill="url(#sky)"/>
+          <rect y="82" width="400" height="68" fill="url(#grass)"/>
+          <!-- 3 بقرات باللوحة -->
+          <g transform="translate(40,55) scale(0.9)">
+            <ellipse cx="45" cy="55" rx="36" ry="24" fill="#fff"/>
+            <path d="M15,45 Q30,30 45,48 Q30,65 15,58 Z" fill="#1a1a1a"/>
+            <path d="M55,38 Q78,42 74,62 Q58,68 52,52 Z" fill="#b84a2a"/>
+            <ellipse cx="28" cy="32" rx="16" ry="14" fill="#fff"/>
+            <ellipse cx="20" cy="30" rx="7" ry="6" fill="#1a1a1a"/>
+            <ellipse cx="32" cy="40" rx="8" ry="5" fill="#ffb6c1"/>
+            <path d="M16,18 L8,4 L24,12 Z" fill="#e6c27a"/>
+            <path d="M38,18 L46,4 L30,12 Z" fill="#e6c27a"/>
+          </g>
+          <g transform="translate(160,48) scale(1.05)">
+            <ellipse cx="45" cy="55" rx="36" ry="24" fill="#fff"/>
+            <path d="M10,42 Q25,28 42,48 Q25,68 10,58 Z" fill="#1a1a1a"/>
+            <path d="M52,36 Q76,42 72,64 Q56,68 50,50 Z" fill="#1a1a1a"/>
+            <ellipse cx="30" cy="32" rx="17" ry="14" fill="#fff"/>
+            <ellipse cx="22" cy="30" rx="7" ry="6" fill="#1a1a1a"/>
+            <ellipse cx="35" cy="40" rx="9" ry="5.5" fill="#ffb6c1"/>
+            <path d="M18,17 L10,2 L26,11 Z" fill="#e6c27a"/>
+            <path d="M42,17 L50,2 L34,11 Z" fill="#e6c27a"/>
+          </g>
+          <g transform="translate(285,58) scale(0.85)">
+            <ellipse cx="45" cy="55" rx="36" ry="24" fill="#fff"/>
+            <path d="M15,45 Q30,30 45,48 Q30,65 15,58 Z" fill="#8f2d14"/>
+            <path d="M55,38 Q78,42 74,62 Q58,68 52,52 Z" fill="#b84a2a"/>
+            <ellipse cx="28" cy="32" rx="16" ry="14" fill="#fff"/>
+            <ellipse cx="20" cy="30" rx="7" ry="6" fill="#8f2d14"/>
+            <ellipse cx="32" cy="40" rx="8" ry="5" fill="#ffb6c1"/>
+            <path d="M16,18 L8,4 L24,12 Z" fill="#e6c27a"/>
+            <path d="M38,18 L46,4 L30,12 Z" fill="#e6c27a"/>
+          </g>
+        </svg>
       </div>
     </div>
 
-    <div class="chair-glow"></div>
+    <!-- الكرسي الوردي -->
+    <div class="pink-chair"></div>
 
+    <!-- البقرة الهولشتاين المفصلة SVG -->
     <div id="cow" class="cow-container idle">
       <svg id="svgCrown" class="svg-crown" viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -512,54 +569,102 @@ HTML = r"""<!DOCTYPE html>
         <rect x="22" y="95" width="156" height="18" rx="6" fill="#fff0a0" stroke="#a66b00" stroke-width="3"/>
       </svg>
 
-      <canvas id="cowCanvas"></canvas>
-
-      <svg id="cowFallback" viewBox="0 0 420 440" xmlns="http://www.w3.org/2000/svg">
+      <svg id="cowSvg" viewBox="0 0 440 470" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <radialGradient id="furG" cx="48%" cy="32%" r="68%">
+          <!-- ظلال وتدرجات فراء واقعية -->
+          <radialGradient id="whiteFur" cx="46%" cy="30%" r="70%">
             <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="62%" stop-color="#f5f0e8"/>
-            <stop offset="100%" stop-color="#cfc3b4"/>
+            <stop offset="55%" stop-color="#f6f3ee"/>
+            <stop offset="85%" stop-color="#e3dcd2"/>
+            <stop offset="100%" stop-color="#c2b7a8"/>
           </radialGradient>
-          <radialGradient id="snoutG" cx="50%" cy="40%" r="60%">
-            <stop offset="0%" stop-color="#ffd9d2"/>
-            <stop offset="70%" stop-color="#f2ada4"/>
-            <stop offset="100%" stop-color="#c97e76"/>
+          <radialGradient id="blackFur" cx="40%" cy="35%" r="68%">
+            <stop offset="0%" stop-color="#38383c"/>
+            <stop offset="45%" stop-color="#1b1b1e"/>
+            <stop offset="100%" stop-color="#09090a"/>
+          </radialGradient>
+          <radialGradient id="snoutG" cx="50%" cy="38%" r="62%">
+            <stop offset="0%" stop-color="#ffdcd6"/>
+            <stop offset="65%" stop-color="#f4aea6"/>
+            <stop offset="100%" stop-color="#c4736b"/>
           </radialGradient>
           <linearGradient id="hornG" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#fae19c"/>
-            <stop offset="100%" stop-color="#7a4c10"/>
+            <stop offset="0%" stop-color="#fce4a6"/>
+            <stop offset="55%" stop-color="#d4a14c"/>
+            <stop offset="100%" stop-color="#70450c"/>
+          </linearGradient>
+          <linearGradient id="goldChain" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#9c6c12"/>
+            <stop offset="35%" stop-color="#ffe885"/>
+            <stop offset="65%" stop-color="#f4c430"/>
+            <stop offset="100%" stop-color="#8a5b08"/>
           </linearGradient>
         </defs>
-        <ellipse cx="210" cy="340" rx="165" ry="135" fill="url(#furG)"/>
-        <path d="M65,265 C115,215 175,245 160,325 C145,390 55,375 50,315 Z" fill="#161618"/>
-        <path d="M300,240 C355,230 385,290 355,350 C325,405 255,360 270,290 Z" fill="#161618"/>
-        <path d="M185,365 C225,345 255,375 245,415 C225,435 170,425 170,390 Z" fill="#161618"/>
-        <path d="M75,120 C82,22 338,22 345,120 C360,235 300,310 210,310 C120,310 60,235 75,120 Z" fill="url(#furG)" stroke="#cfc3b4" stroke-width="3"/>
-        <path d="M75,145 C58,85 120,38 170,50 C192,95 170,185 130,218 C92,238 66,195 75,145 Z" fill="#141416"/>
-        <path d="M210,48 C270,38 350,82 338,160 C312,200 262,172 240,140 C212,112 190,72 210,48 Z" fill="#141416"/>
-        <path d="M100,48 C88,8 116,-14 138,4 C128,20 126,38 132,52 Z" fill="url(#hornG)"/>
-        <path d="M320,48 C332,8 304,-14 282,4 C292,20 294,38 288,52 Z" fill="url(#hornG)"/>
-        <ellipse cx="70" cy="112" rx="54" ry="26" transform="rotate(-18 70 112)" fill="#18181a"/>
-        <ellipse cx="70" cy="112" rx="33" ry="14" transform="rotate(-18 70 112)" fill="#ffb3c1"/>
-        <ellipse cx="350" cy="112" rx="54" ry="26" transform="rotate(18 350 112)" fill="#18181a"/>
-        <ellipse cx="350" cy="112" rx="33" ry="14" transform="rotate(18 350 112)" fill="#ffb3c1"/>
-        <circle cx="74" cy="182" r="16" fill="none" stroke="#ffd86b" stroke-width="6"/>
-        <circle cx="346" cy="182" r="16" fill="none" stroke="#ffd86b" stroke-width="6"/>
-        <ellipse cx="145" cy="152" rx="34" ry="38" fill="#fff"/>
-        <ellipse cx="145" cy="152" rx="22" ry="26" fill="#2a160e"/>
-        <circle cx="137" cy="141" r="8" fill="#fff"/>
-        <circle cx="154" cy="160" r="4" fill="#fff"/>
-        <path d="M108,132 L92,118 M118,118 L108,102 M134,112 L130,94 M154,112 L158,94 M172,118 L184,102" stroke="#111" stroke-width="4.5" stroke-linecap="round"/>
-        <ellipse cx="275" cy="152" rx="34" ry="38" fill="#fff"/>
-        <ellipse cx="275" cy="152" rx="22" ry="26" fill="#2a160e"/>
-        <circle cx="267" cy="141" r="8" fill="#fff"/>
-        <circle cx="284" cy="160" r="4" fill="#fff"/>
-        <path d="M312,132 L328,118 M302,118 L312,102 M286,112 L290,94 M266,112 L262,94 M248,118 L236,102" stroke="#111" stroke-width="4.5" stroke-linecap="round"/>
-        <ellipse cx="210" cy="252" rx="82" ry="52" fill="url(#snoutG)" stroke="#c97e76" stroke-width="3"/>
-        <ellipse cx="180" cy="244" rx="15" ry="11" transform="rotate(-15 180 244)" fill="#2c1715"/>
-        <ellipse cx="240" cy="244" rx="15" ry="11" transform="rotate(15 240 244)" fill="#2c1715"/>
-        <path d="M172,276 Q210,298 248,276" fill="none" stroke="#9e5a52" stroke-width="4.5" stroke-linecap="round"/>
+
+        <!-- الجسم القاعد -->
+        <ellipse cx="220" cy="355" rx="175" ry="125" fill="url(#whiteFur)"/>
+        <!-- بقع الجسم السوداء -->
+        <path d="M48,330 C55,255 130,245 165,295 C185,335 155,395 95,405 C55,410 42,370 48,330 Z" fill="url(#blackFur)"/>
+        <path d="M285,245 C345,235 402,285 388,355 C375,410 305,415 278,360 C255,315 245,260 285,245 Z" fill="url(#blackFur)"/>
+        <path d="M175,345 C215,320 258,350 252,405 C242,445 175,440 162,395 Z" fill="url(#blackFur)"/>
+
+        <!-- أقدام قاعدية أمامية -->
+        <ellipse cx="150" cy="435" rx="42" ry="24" fill="url(#whiteFur)" stroke="#cfc5b7" stroke-width="2"/>
+        <ellipse cx="290" cy="435" rx="42" ry="24" fill="url(#whiteFur)" stroke="#cfc5b7" stroke-width="2"/>
+
+        <!-- الرأس -->
+        <path d="M72,140 C78,25 362,25 368,140 C385,255 322,330 220,330 C118,330 55,255 72,140 Z" fill="url(#whiteFur)" stroke="#d1c7b8" stroke-width="2.5"/>
+
+        <!-- البقع السودا حوالين العيون والراس -->
+        <path d="M72,155 C52,82 118,32 172,48 C198,92 178,192 135,228 C92,250 62,205 72,155 Z" fill="url(#blackFur)"/>
+        <path d="M212,44 C278,32 368,78 356,170 C332,212 274,184 250,150 C218,118 194,72 212,44 Z" fill="url(#blackFur)"/>
+        <!-- خط أبيض وسط الجبهة والأنف -->
+        <path d="M200,48 C225,45 242,95 244,165 C248,215 262,242 220,252 C178,242 192,215 196,165 C198,95 182,52 200,48 Z" fill="#ffffff" opacity="0.95"/>
+
+        <!-- القرون -->
+        <path d="M104,52 C90,6 122,-18 146,2 C134,20 132,38 138,56 Z" fill="url(#hornG)"/>
+        <path d="M336,52 C350,6 318,-18 294,2 C306,20 308,38 302,56 Z" fill="url(#hornG)"/>
+
+        <!-- الأذنين -->
+        <g>
+          <ellipse cx="64" cy="122" rx="56" ry="27" transform="rotate(-16 64 122)" fill="#18181a"/>
+          <ellipse cx="64" cy="122" rx="34" ry="14" transform="rotate(-16 64 122)" fill="#ffb5c5"/>
+          <ellipse cx="376" cy="122" rx="56" ry="27" transform="rotate(16 376 122)" fill="#18181a"/>
+          <ellipse cx="376" cy="122" rx="34" ry="14" transform="rotate(16 376 122)" fill="#ffb5c5"/>
+        </g>
+
+        <!-- الحلق الذهبي -->
+        <circle cx="68" cy="195" r="17" fill="none" stroke="url(#goldChain)" stroke-width="6.5"/>
+        <circle cx="372" cy="195" r="17" fill="none" stroke="url(#goldChain)" stroke-width="6.5"/>
+
+        <!-- سلسلة ذهبية بالرقبة -->
+        <path d="M150,285 Q220,335 290,285" fill="none" stroke="url(#goldChain)" stroke-width="9" stroke-dasharray="12 5" stroke-linecap="round"/>
+        <polygon points="220,315 232,335 220,358 208,335" fill="url(#goldChain)" stroke="#fff2a8" stroke-width="2"/>
+
+        <!-- العيون الكبيرة مع الرموش والرمش -->
+        <g class="eye-lid">
+          <ellipse cx="146" cy="160" rx="35" ry="40" fill="#ffffff" stroke="#ccc" stroke-width="2"/>
+          <ellipse cx="148" cy="162" rx="23" ry="28" fill="#24110a"/>
+          <ellipse cx="148" cy="162" rx="12" ry="15" fill="#080402"/>
+          <circle cx="139" cy="149" r="8.5" fill="#ffffff"/>
+          <circle cx="158" cy="170" r="4" fill="#ffffff"/>
+          <path d="M108,138 L90,122 M118,122 L108,104 M134,115 L130,94 M154,115 L158,94 M174,122 L186,104 M184,138 L200,124" stroke="#0c0c0c" stroke-width="4.5" stroke-linecap="round"/>
+        </g>
+
+        <g class="eye-lid">
+          <ellipse cx="294" cy="160" rx="35" ry="40" fill="#ffffff" stroke="#ccc" stroke-width="2"/>
+          <ellipse cx="292" cy="162" rx="23" ry="28" fill="#24110a"/>
+          <ellipse cx="292" cy="162" rx="12" ry="15" fill="#080402"/>
+          <circle cx="283" cy="149" r="8.5" fill="#ffffff"/>
+          <circle cx="302" cy="170" r="4" fill="#ffffff"/>
+          <path d="M332,138 L350,122 M322,122 L332,104 M306,115 L310,94 M286,115 L282,94 M266,122 L254,104 M256,138 L240,124" stroke="#0c0c0c" stroke-width="4.5" stroke-linecap="round"/>
+        </g>
+
+        <!-- الأنف الوردي الواقعي -->
+        <ellipse cx="220" cy="268" rx="86" ry="54" fill="url(#snoutG)" stroke="#c2756d" stroke-width="3"/>
+        <ellipse cx="188" cy="258" rx="16" ry="12" transform="rotate(-15 188 258)" fill="#2b1513"/>
+        <ellipse cx="252" cy="258" rx="16" ry="12" transform="rotate(15 252 258)" fill="#2b1513"/>
+        <path d="M180,292 Q220,316 260,292" fill="none" stroke="#9e554c" stroke-width="4.5" stroke-linecap="round"/>
       </svg>
     </div>
   </div>
@@ -632,105 +737,22 @@ HTML = r"""<!DOCTYPE html>
     if (!ttsEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
   }
 
-  function loadAiAssets() {
-    const bgUrl = "https://image.pollinations.ai/prompt/cozy%20warm%20luxury%20bedroom%2C%20pink%20fluffy%20velvet%20sofa%20in%20center%2C%20warm%20golden%20bedside%20lamp%20on%20left%2C%20cinematic%20lighting%2C%20photorealistic%2C%208k%2C%20vertical%209%3A16?width=900&height=1600&seed=77&nologo=true";
+  // تحميل الخلفية مرة وحدة وتخزينها بالكاش عشان ما نضرب rate limit
+  function loadBgOnce() {
     const bg = document.getElementById('bgAi');
-    bg.src = bgUrl;
-    bg.onerror = () => { bg.style.display = 'none'; };
-
-    const paintUrl = "https://image.pollinations.ai/prompt/classic%20oil%20painting%20of%20two%20happy%20black%20and%20white%20holstein%20cows%20smiling%20in%20green%20meadow%2C%20blue%20sky%2C%20warm%20vintage%20art?width=600&height=340&seed=12&nologo=true";
-    const pImg = document.getElementById('paintingAi');
-    pImg.src = paintUrl;
-    pImg.onload = () => {
-      pImg.style.display = 'block';
-      document.querySelectorAll('.frame-inner .p-cow').forEach(el => el.style.display = 'none');
+    const cached = localStorage.getItem('cow_bg_v1');
+    if (cached) {
+      bg.src = cached;
+      return;
+    }
+    const bgUrl = "https://image.pollinations.ai/prompt/cozy%20warm%20luxury%20bedroom%2C%20pink%20fluffy%20velvet%20sofa%20in%20center%2C%20warm%20golden%20bedside%20lamp%20on%20left%2C%20cinematic%20lighting%2C%20photorealistic%2C%208k%2C%20vertical%209%3A16?width=900&height=1600&seed=77&nologo=true";
+    bg.onload = () => {
+      try { localStorage.setItem('cow_bg_v1', bgUrl); } catch (e) {}
     };
-
-    const cowUrl = "https://image.pollinations.ai/prompt/cute%20photorealistic%20black%20and%20white%20holstein%20dairy%20cow%20sitting%20upright%20like%20a%20pet%2C%20big%20expressive%20eyes%2C%20pink%20snout%2C%20full%20body%20centered%2C%20plain%20solid%20pure%20chroma%20key%20green%20background%20%2300ff00%2C%20flat%20studio%20lighting%2C%20no%20shadows%20on%20background%2C%208k?width=800&height=1000&seed=108&nologo=true";
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => processGreenScreenCow(img);
-    img.onerror = () => {};
-    img.src = cowUrl;
-  }
-
-  function rgbToHsv(r, g, b) {
-    r /= 255; g /= 255; b /= 255;
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
-    let h = 0, s = 0, v = max;
-    const d = max - min;
-    s = max === 0 ? 0 : d / max;
-    if (max !== min) {
-      switch (max) {
-        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
-        case g: h = (b - r) / d + 2; break;
-        case b: h = (r - g) / d + 4; break;
-      }
-      h /= 6;
-    }
-    return [h, s, v];
-  }
-
-  function processGreenScreenCow(img) {
-    const c = document.getElementById('cowCanvas');
-    const w = 420, h = 520;
-    c.width = w; c.height = h;
-    const ctx = c.getContext('2d', { willReadFrequently: true });
-
-    // قص آخر 6% من الأسفل لإزالة الـ watermark
-    const srcH = img.height * 0.93;
-    ctx.drawImage(img, 0, 0, img.width, srcH, 0, 0, w, h);
-
-    try {
-      const idata = ctx.getImageData(0, 0, w, h);
-      const d = idata.data;
-      const visited = new Uint8Array(w * h);
-      const stack = [];
-
-      // إزالة الخلفية الخضرا بذكاء HSV من الحواف للداخل
-      const isGreenKey = (i) => {
-        const r = d[i], g = d[i+1], b = d[i+2];
-        const [hh, ss, vv] = rgbToHsv(r, g, b);
-        const hueDeg = hh * 360;
-        // أخضر بكل درجاته (فاتح، غامق، ظل)
-        return hueDeg > 62 && hueDeg < 172 && ss > 0.16 && vv > 0.08 && g > r * 1.04 && g > b * 1.04;
-      };
-
-      for (let x = 0; x < w; x += 2) stack.push(x, 0, x, h - 1);
-      for (let y = 0; y < h; y += 2) stack.push(0, y, w - 1, y);
-
-      while (stack.length) {
-        const y = stack.pop(), x = stack.pop();
-        if (x < 0 || x >= w || y < 0 || y >= h) continue;
-        const idx = y * w + x;
-        if (visited[idx]) continue;
-        visited[idx] = 1;
-        const pi = idx * 4;
-
-        if (!isGreenKey(pi)) continue;
-
-        d[pi+3] = 0;
-        // Despill: تقليل الأخضر الزائد عالحواف
-        d[pi+1] = Math.min(d[pi+1], Math.max(d[pi], d[pi+2]));
-
-        stack.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
-      }
-
-      // Despill إضافي لأي بكسل لسا فيه أخضر خفيف متبقي
-      for (let i = 0; i < d.length; i += 4) {
-        if (d[i+3] === 0) continue;
-        const r = d[i], g = d[i+1], b = d[i+2];
-        if (g > r * 1.15 && g > b * 1.15) {
-          d[i+1] = Math.round(Math.max(r, b));
-        }
-      }
-
-      ctx.putImageData(idata, 0, 0);
-      c.style.display = 'block';
-      document.getElementById('cowFallback').style.display = 'none';
-    } catch (e) {
-      c.style.display = 'none';
-    }
+    bg.src = bgUrl;
+    bg.onerror = () => {
+      bg.style.display = 'none';
+    };
   }
 
   function unlockAudio() {
@@ -1001,7 +1023,6 @@ HTML = r"""<!DOCTYPE html>
     }
   }
 
-  // الضغط على الأزرار محلياً يرسل للسيرفر عشان يتحدث الـ Leaderboard لكل الشاشات
   function localGift(giftName, action) {
     unlockAudioSilent();
     const testUser = encodeURIComponent('أنت (تجربة)');
@@ -1150,7 +1171,7 @@ HTML = r"""<!DOCTYPE html>
   }
   connect();
 
-  loadAiAssets();
+  loadBgOnce();
   renderStats();
 </script>
 </body>
