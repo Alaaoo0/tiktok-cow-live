@@ -199,7 +199,6 @@ HTML = r"""<!DOCTYPE html>
     75% { transform: translate(9px, 6px) scale(1.02); }
   }
 
-  /* إطار اللوحة الذهبي */
   .frame {
     position: absolute; top: 15.5%; left: 54%; transform: translateX(-50%);
     width: 40%; height: 15%;
@@ -212,7 +211,6 @@ HTML = r"""<!DOCTYPE html>
   }
   .frame-inner svg { width: 100%; height: 100%; display: block; }
 
-  /* الكرسي الوردي الفرو */
   .pink-chair {
     position: absolute; bottom: 4%; left: 50%; transform: translateX(-50%);
     width: 88vw; max-width: 720px; height: 58vh;
@@ -234,7 +232,6 @@ HTML = r"""<!DOCTYPE html>
   }
   #cowSvg { width: 100%; height: 100%; overflow: visible; }
 
-  /* رمش العيون */
   .eye-lid {
     transform-origin: center;
     animation: blinkEyes 4.2s infinite;
@@ -498,7 +495,6 @@ HTML = r"""<!DOCTYPE html>
   <div id="comboBadge" class="combo-badge">COMBO x2</div>
 
   <div id="camera" class="camera">
-    <!-- اللوحة الفوقية (مرسومة SVG بدون rate limit) -->
     <div class="frame">
       <div class="frame-inner">
         <svg viewBox="0 0 400 150" xmlns="http://www.w3.org/2000/svg">
@@ -514,7 +510,6 @@ HTML = r"""<!DOCTYPE html>
           </defs>
           <rect width="400" height="150" fill="url(#sky)"/>
           <rect y="82" width="400" height="68" fill="url(#grass)"/>
-          <!-- 3 بقرات باللوحة -->
           <g transform="translate(40,55) scale(0.9)">
             <ellipse cx="45" cy="55" rx="36" ry="24" fill="#fff"/>
             <path d="M15,45 Q30,30 45,48 Q30,65 15,58 Z" fill="#1a1a1a"/>
@@ -549,10 +544,8 @@ HTML = r"""<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- الكرسي الوردي -->
     <div class="pink-chair"></div>
 
-    <!-- البقرة الهولشتاين المفصلة SVG -->
     <div id="cow" class="cow-container idle">
       <svg id="svgCrown" class="svg-crown" viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -571,7 +564,6 @@ HTML = r"""<!DOCTYPE html>
 
       <svg id="cowSvg" viewBox="0 0 440 470" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <!-- ظلال وتدرجات فراء واقعية -->
           <radialGradient id="whiteFur" cx="46%" cy="30%" r="70%">
             <stop offset="0%" stop-color="#ffffff"/>
             <stop offset="55%" stop-color="#f6f3ee"/>
@@ -601,31 +593,23 @@ HTML = r"""<!DOCTYPE html>
           </linearGradient>
         </defs>
 
-        <!-- الجسم القاعد -->
         <ellipse cx="220" cy="355" rx="175" ry="125" fill="url(#whiteFur)"/>
-        <!-- بقع الجسم السوداء -->
         <path d="M48,330 C55,255 130,245 165,295 C185,335 155,395 95,405 C55,410 42,370 48,330 Z" fill="url(#blackFur)"/>
         <path d="M285,245 C345,235 402,285 388,355 C375,410 305,415 278,360 C255,315 245,260 285,245 Z" fill="url(#blackFur)"/>
         <path d="M175,345 C215,320 258,350 252,405 C242,445 175,440 162,395 Z" fill="url(#blackFur)"/>
 
-        <!-- أقدام قاعدية أمامية -->
         <ellipse cx="150" cy="435" rx="42" ry="24" fill="url(#whiteFur)" stroke="#cfc5b7" stroke-width="2"/>
         <ellipse cx="290" cy="435" rx="42" ry="24" fill="url(#whiteFur)" stroke="#cfc5b7" stroke-width="2"/>
 
-        <!-- الرأس -->
         <path d="M72,140 C78,25 362,25 368,140 C385,255 322,330 220,330 C118,330 55,255 72,140 Z" fill="url(#whiteFur)" stroke="#d1c7b8" stroke-width="2.5"/>
 
-        <!-- البقع السودا حوالين العيون والراس -->
         <path d="M72,155 C52,82 118,32 172,48 C198,92 178,192 135,228 C92,250 62,205 72,155 Z" fill="url(#blackFur)"/>
         <path d="M212,44 C278,32 368,78 356,170 C332,212 274,184 250,150 C218,118 194,72 212,44 Z" fill="url(#blackFur)"/>
-        <!-- خط أبيض وسط الجبهة والأنف -->
         <path d="M200,48 C225,45 242,95 244,165 C248,215 262,242 220,252 C178,242 192,215 196,165 C198,95 182,52 200,48 Z" fill="#ffffff" opacity="0.95"/>
 
-        <!-- القرون -->
         <path d="M104,52 C90,6 122,-18 146,2 C134,20 132,38 138,56 Z" fill="url(#hornG)"/>
         <path d="M336,52 C350,6 318,-18 294,2 C306,20 308,38 302,56 Z" fill="url(#hornG)"/>
 
-        <!-- الأذنين -->
         <g>
           <ellipse cx="64" cy="122" rx="56" ry="27" transform="rotate(-16 64 122)" fill="#18181a"/>
           <ellipse cx="64" cy="122" rx="34" ry="14" transform="rotate(-16 64 122)" fill="#ffb5c5"/>
@@ -633,15 +617,12 @@ HTML = r"""<!DOCTYPE html>
           <ellipse cx="376" cy="122" rx="34" ry="14" transform="rotate(16 376 122)" fill="#ffb5c5"/>
         </g>
 
-        <!-- الحلق الذهبي -->
         <circle cx="68" cy="195" r="17" fill="none" stroke="url(#goldChain)" stroke-width="6.5"/>
         <circle cx="372" cy="195" r="17" fill="none" stroke="url(#goldChain)" stroke-width="6.5"/>
 
-        <!-- سلسلة ذهبية بالرقبة -->
         <path d="M150,285 Q220,335 290,285" fill="none" stroke="url(#goldChain)" stroke-width="9" stroke-dasharray="12 5" stroke-linecap="round"/>
         <polygon points="220,315 232,335 220,358 208,335" fill="url(#goldChain)" stroke="#fff2a8" stroke-width="2"/>
 
-        <!-- العيون الكبيرة مع الرموش والرمش -->
         <g class="eye-lid">
           <ellipse cx="146" cy="160" rx="35" ry="40" fill="#ffffff" stroke="#ccc" stroke-width="2"/>
           <ellipse cx="148" cy="162" rx="23" ry="28" fill="#24110a"/>
@@ -660,7 +641,6 @@ HTML = r"""<!DOCTYPE html>
           <path d="M332,138 L350,122 M322,122 L332,104 M306,115 L310,94 M286,115 L282,94 M266,122 L254,104 M256,138 L240,124" stroke="#0c0c0c" stroke-width="4.5" stroke-linecap="round"/>
         </g>
 
-        <!-- الأنف الوردي الواقعي -->
         <ellipse cx="220" cy="268" rx="86" ry="54" fill="url(#snoutG)" stroke="#c2756d" stroke-width="3"/>
         <ellipse cx="188" cy="258" rx="16" ry="12" transform="rotate(-15 188 258)" fill="#2b1513"/>
         <ellipse cx="252" cy="258" rx="16" ry="12" transform="rotate(15 252 258)" fill="#2b1513"/>
@@ -737,7 +717,6 @@ HTML = r"""<!DOCTYPE html>
     if (!ttsEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
   }
 
-  // تحميل الخلفية مرة وحدة وتخزينها بالكاش عشان ما نضرب rate limit
   function loadBgOnce() {
     const bg = document.getElementById('bgAi');
     const cached = localStorage.getItem('cow_bg_v1');
@@ -1025,9 +1004,9 @@ HTML = r"""<!DOCTYPE html>
 
   function localGift(giftName, action) {
     unlockAudioSilent();
-    const testUser = encodeURIComponent('أنت (تجربة)');
-    fetch(`/test/gift/${encodeURIComponent(giftName)}?user=${testUser}&count=1`).catch(() => {
-      enqueueAction({ type: 'gift', user: 'أنت (تجربة)', gift: giftName, action, diamonds: 5 });
+    const viewerName = 'ضيف_اللايف';
+    fetch(`/test/gift/${encodeURIComponent(giftName)}?user=${encodeURIComponent(viewerName)}&count=1`).catch(() => {
+      enqueueAction({ type: 'gift', user: viewerName, gift: giftName, action, diamonds: 5 });
     });
   }
 
@@ -1209,7 +1188,7 @@ async def websocket_endpoint(ws: WebSocket):
 
 
 @app.get("/test/gift/{gift_name}")
-async def test_gift(gift_name: str, user: str = "TestUser", count: int = 1):
+async def test_gift(gift_name: str, user: str = "ضيف_اللايف", count: int = 1):
     action = GIFT_ACTIONS.get(gift_name.lower(), "generic")
     diamonds = GIFT_DIAMONDS.get(gift_name.lower(), 10)
     update_leaderboard(user, "", diamonds, count)
@@ -1222,7 +1201,7 @@ async def test_gift(gift_name: str, user: str = "TestUser", count: int = 1):
 
 
 @app.get("/test/comment")
-async def test_comment(text: str = "هلا والله", user: str = "TestUser"):
+async def test_comment(text: str = "هلا والله", user: str = "ضيف_اللايف"):
     await broadcast({"type": "comment", "user": user, "text": text})
     return {"sent": text}
 
