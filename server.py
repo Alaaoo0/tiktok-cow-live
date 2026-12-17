@@ -39,22 +39,13 @@ GIFT_ACTIONS = {
 }
 
 GIFT_DIAMONDS = {
-    "rose": 1,
-    "tiktok": 1,
-    "finger heart": 5,
-    "banana": 10,
-    "donut": 30,
-    "little crown": 50,
-    "hot pepper": 15,
-    "pepper": 15,
-    "ice cream": 10,
-    "hand hearts": 10,
-    "heart": 20,
-    "galaxy": 1000,
+    "rose": 1, "tiktok": 1, "finger heart": 5, "banana": 10,
+    "donut": 30, "little crown": 50, "hot pepper": 15, "pepper": 15,
+    "ice cream": 10, "hand hearts": 10, "heart": 20, "galaxy": 1000,
 }
 
 clients = set()
-leaderboard = {}  # username -> {user, avatar, diamonds, gifts}
+leaderboard = {}
 
 
 def update_leaderboard(user, avatar, diamonds, count=1):
@@ -119,18 +110,11 @@ if client:
             "diamonds": diamonds * count,
             "action": action,
         })
-        await broadcast({
-            "type": "leaderboard",
-            "top": get_top_leaderboard(),
-        })
+        await broadcast({"type": "leaderboard", "top": get_top_leaderboard()})
 
     @client.on(CommentEvent)
     async def on_comment(event: CommentEvent):
-        await broadcast({
-            "type": "comment",
-            "user": event.user.nickname,
-            "text": event.comment,
-        })
+        await broadcast({"type": "comment", "user": event.user.nickname, "text": event.comment})
 
 
 async def live_runner():
@@ -216,10 +200,10 @@ HTML = r"""<!DOCTYPE html>
   }
 
   .frame {
-    position: absolute; top: 10%; left: 53%; transform: translateX(-50%);
-    width: 43%; height: 16%;
+    position: absolute; top: 16%; left: 53%; transform: translateX(-50%);
+    width: 41%; height: 14%;
     background: linear-gradient(135deg, #fff2b2, #d49b2a 30%, #7d4c07 60%, #ffdf80 90%);
-    padding: 6px; border-radius: 6px; z-index: 6;
+    padding: 5px; border-radius: 6px; z-index: 6;
     box-shadow: 0 14px 35px rgba(0,0,0,.65), inset 0 0 8px #fff8d6;
   }
   .frame-inner {
@@ -227,6 +211,7 @@ HTML = r"""<!DOCTYPE html>
     background: linear-gradient(180deg, #78c4f2 0%, #b6e2ff 52%, #5fb034 52%, #3f8520 100%);
     display: flex; align-items: center; justify-content: space-around;
   }
+  .frame-inner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
 
   .chair-glow {
     position: absolute; bottom: 8%; left: 50%; transform: translateX(-50%);
@@ -236,11 +221,11 @@ HTML = r"""<!DOCTYPE html>
   }
 
   .cow-container {
-    position: absolute; bottom: 5%; left: 50%; transform: translateX(-50%);
-    width: 76vw; max-width: 680px; height: 66vh;
+    position: absolute; bottom: 4%; left: 50%; transform: translateX(-50%);
+    width: 78vw; max-width: 680px; height: 66vh;
     z-index: 7; pointer-events: auto; cursor: pointer;
     transition: transform .22s cubic-bezier(.2,.9,.3,1.3), filter .22s ease;
-    filter: drop-shadow(0 22px 28px rgba(0,0,0,.65));
+    filter: drop-shadow(0 18px 24px rgba(0,0,0,.7));
     display: flex; align-items: flex-end; justify-content: center;
   }
   #cowCanvas { width: 100%; height: 100%; object-fit: contain; display: none; }
@@ -271,7 +256,7 @@ HTML = r"""<!DOCTYPE html>
     65% { transform: translateX(-50%) translateY(-15px) scale(1.03) rotate(3deg); }
   }
   @keyframes cowPepper {
-    0%,100% { transform: translateX(-50%) rotate(0); filter: drop-shadow(0 22px 28px rgba(0,0,0,.65)); }
+    0%,100% { transform: translateX(-50%) rotate(0); filter: drop-shadow(0 18px 24px rgba(0,0,0,.7)); }
     50% { transform: translateX(-50%) rotate(6deg) translateY(-12px) scale(1.04); filter: hue-rotate(-25deg) saturate(2.4) drop-shadow(0 0 45px #ff4a00); }
   }
   @keyframes cowCrown {
@@ -338,52 +323,48 @@ HTML = r"""<!DOCTYPE html>
   }
 
   .stats-box {
-    position: absolute; top: 52px; right: 12px; z-index: 24;
-    display: flex; flex-direction: column; gap: 6px; width: 42%;
+    position: absolute; top: 52px; right: 10px; z-index: 24;
+    display: flex; flex-direction: column; gap: 5px; width: 40%;
   }
   .stat-row {
-    background: rgba(15,8,12,.64); backdrop-filter: blur(6px);
-    border-radius: 16px; padding: 5px 10px; color: #fff;
+    background: rgba(15,8,12,.66); backdrop-filter: blur(6px);
+    border-radius: 14px; padding: 4px 9px; color: #fff;
     border: 1px solid rgba(255,255,255,.12);
   }
   .stat-label {
     display: flex; justify-content: space-between;
-    font-size: clamp(10px, 2vw, 14px); font-weight: 900; margin-bottom: 3px;
+    font-size: clamp(9px, 1.8vw, 13px); font-weight: 900; margin-bottom: 2px;
   }
-  .bar-bg { width: 100%; height: 7px; background: rgba(255,255,255,.15); border-radius: 6px; overflow: hidden; }
+  .bar-bg { width: 100%; height: 6px; background: rgba(255,255,255,.15); border-radius: 6px; overflow: hidden; }
   .bar-fill { height: 100%; width: 70%; border-radius: 6px; transition: width .35s ease; }
   #moodFill { background: linear-gradient(90deg, #00e676, #ffea00, #ff4081); }
   #spiceFill { background: linear-gradient(90deg, #ffab00, #ff3d00, #ff0055); width: 10%; }
 
-  /* Leaderboard */
   .leaderboard-box {
-    position: absolute; top: 146px; right: 12px; z-index: 24;
-    width: 42%;
-    background: linear-gradient(160deg, rgba(35,18,26,.82), rgba(15,8,12,.86));
+    position: absolute; top: 132px; right: 10px; z-index: 24;
+    width: 40%;
+    background: linear-gradient(160deg, rgba(35,18,26,.84), rgba(15,8,12,.88));
     backdrop-filter: blur(8px);
-    border-radius: 18px; padding: 8px 10px;
+    border-radius: 16px; padding: 6px 9px;
     border: 1px solid rgba(255,215,107,.4);
     box-shadow: 0 10px 25px rgba(0,0,0,.45);
     color: #fff;
   }
   .lb-title {
-    font-size: clamp(11px, 2.1vw, 15px); font-weight: 900; color: #ffd86b;
+    font-size: clamp(10px, 1.9vw, 14px); font-weight: 900; color: #ffd86b;
     display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 6px; border-bottom: 1px solid rgba(255,215,107,.2); padding-bottom: 4px;
+    margin-bottom: 4px; border-bottom: 1px solid rgba(255,215,107,.2); padding-bottom: 3px;
   }
   .lb-row {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 6px; padding: 3px 0; font-size: clamp(10px, 1.9vw, 13px);
+    gap: 4px; padding: 2px 0; font-size: clamp(9px, 1.7vw, 12px);
     font-weight: 700; border-bottom: 1px dashed rgba(255,255,255,.08);
   }
   .lb-row:last-child { border-bottom: none; }
-  .lb-left { display: flex; align-items: center; gap: 5px; min-width: 0; }
-  .lb-rank { font-size: 1.15em; width: 20px; text-align: center; flex-shrink: 0; }
-  .lb-name {
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 15vw;
-    color: #fff;
-  }
-  .lb-diamonds { color: #7df9ff; font-weight: 900; font-size: .92em; flex-shrink: 0; }
+  .lb-left { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .lb-rank { font-size: 1.1em; width: 18px; text-align: center; flex-shrink: 0; }
+  .lb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 13vw; color: #fff; }
+  .lb-diamonds { color: #7df9ff; font-weight: 900; font-size: .9em; flex-shrink: 0; }
 
   .combo-badge {
     position: absolute; top: 39%; right: 14px; z-index: 25;
@@ -396,15 +377,15 @@ HTML = r"""<!DOCTYPE html>
   .combo-badge.fever { color: #fff; text-shadow: 0 0 25px #ff00aa, 0 0 45px #00e5ff; }
 
   .gift-menu {
-    position: absolute; left: 10px; top: 17%; z-index: 24;
-    display: flex; flex-direction: column; gap: 8px; width: 39%;
+    position: absolute; left: 8px; top: 21%; z-index: 24;
+    display: flex; flex-direction: column; gap: 7px; width: 38%;
   }
   .gift-btn {
     background: linear-gradient(135deg, rgba(90,45,55,.78), rgba(45,22,32,.85));
     backdrop-filter: blur(8px);
-    border-radius: 30px; padding: 7px 12px;
+    border-radius: 30px; padding: 6px 11px;
     display: flex; align-items: center; justify-content: space-between;
-    color: #fff; font-weight: 900; font-size: clamp(11px, 2.2vw, 17px);
+    color: #fff; font-weight: 900; font-size: clamp(11px, 2.1vw, 16px);
     box-shadow: 0 6px 16px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.22);
     border: 1px solid rgba(255,220,180,.25);
     cursor: pointer; transition: transform .12s ease, background .2s;
@@ -417,46 +398,46 @@ HTML = r"""<!DOCTYPE html>
   .gift-btn .ico { font-size: 1.35em; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
 
   .alerts {
-    position: absolute; bottom: 24%; right: 12px; z-index: 26;
-    display: flex; flex-direction: column-reverse; gap: 8px;
+    position: absolute; bottom: 22%; right: 10px; z-index: 26;
+    display: flex; flex-direction: column-reverse; gap: 7px;
     width: 54%; pointer-events: none;
   }
   .alert {
-    background: linear-gradient(90deg, rgba(255,45,110,.88), rgba(45,15,45,.88));
-    color: #fff; padding: 8px 14px; border-radius: 28px;
-    font-size: clamp(12px, 2.3vw, 19px); font-weight: 900;
+    background: linear-gradient(90deg, rgba(255,45,110,.9), rgba(45,15,45,.9));
+    color: #fff; padding: 7px 13px; border-radius: 28px;
+    font-size: clamp(12px, 2.2vw, 18px); font-weight: 900;
     border: 2px solid #ffd86b;
     box-shadow: 0 8px 24px rgba(0,0,0,.5), 0 0 18px rgba(255,70,130,.5);
     animation: popIn .28s cubic-bezier(.2,1.4,.4,1);
-    display: flex; align-items: center; gap: 8px; justify-content: flex-end;
+    display: flex; align-items: center; gap: 7px; justify-content: flex-end;
   }
-  .alert img { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #fff; }
+  .alert img { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #fff; }
   @keyframes popIn {
     from { opacity: 0; transform: translateX(-40px) scale(.85); }
     to { opacity: 1; transform: translateX(0) scale(1); }
   }
 
   .comments {
-    position: absolute; bottom: 4%; right: 10px; z-index: 26;
-    width: 66%; display: flex; flex-direction: column-reverse; gap: 6px;
+    position: absolute; bottom: 3.5%; right: 8px; z-index: 26;
+    width: 66%; display: flex; flex-direction: column-reverse; gap: 5px;
     pointer-events: none;
   }
   .comment {
-    background: rgba(18,10,15,.66); backdrop-filter: blur(4px);
-    color: #fff; padding: 6px 14px; border-radius: 22px;
-    font-size: clamp(11px, 2.1vw, 17px); text-align: right;
+    background: rgba(18,10,15,.68); backdrop-filter: blur(4px);
+    color: #fff; padding: 5px 13px; border-radius: 22px;
+    font-size: clamp(11px, 2vw, 16px); text-align: right;
     border: 1px solid rgba(255,255,255,.1);
   }
 
   #fxCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 22; pointer-events: none; }
 
   .quick-bar {
-    position: absolute; bottom: 2.5%; left: 10px; z-index: 28;
-    display: flex; gap: 6px;
+    position: absolute; bottom: 2%; left: 8px; z-index: 28;
+    display: flex; gap: 5px;
   }
   .mini-btn {
-    background: rgba(0,0,0,.68); color: #fff; border: 1px solid rgba(255,255,255,.25);
-    border-radius: 20px; padding: 6px 10px; font-size: clamp(10px, 1.9vw, 14px);
+    background: rgba(0,0,0,.7); color: #fff; border: 1px solid rgba(255,255,255,.25);
+    border-radius: 20px; padding: 5px 9px; font-size: clamp(10px, 1.8vw, 13px);
     font-weight: 900; cursor: pointer; backdrop-filter: blur(6px);
   }
   .mini-btn:active { transform: scale(.92); }
@@ -494,11 +475,10 @@ HTML = r"""<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- Leaderboard -->
   <div id="leaderboard" class="leaderboard-box">
     <div class="lb-title"><span>🏆 أقوى الداعمين</span><span>💎</span></div>
     <div id="lbList">
-      <div style="font-size:11px; opacity:.65; text-align:center; padding:6px 0;">لسا ما في هدايا...</div>
+      <div style="font-size:11px; opacity:.65; text-align:center; padding:5px 0;">لسا ما في هدايا...</div>
     </div>
   </div>
 
@@ -507,6 +487,7 @@ HTML = r"""<!DOCTYPE html>
   <div id="camera" class="camera">
     <div class="frame">
       <div class="frame-inner">
+        <img id="paintingAi" alt="" />
         <span class="p-cow" style="font-size:3.8vw">🐄</span>
         <span class="p-cow" style="font-size:4.8vw">🐄</span>
         <span class="p-cow" style="font-size:3.8vw">🐄</span>
@@ -632,15 +613,11 @@ HTML = r"""<!DOCTYPE html>
   let ttsEnabled = true;
   let arabicVoice = null;
 
-  // اختيار أفضل صوت عربي متوفر
   function pickArabicVoice() {
     if (!('speechSynthesis' in window)) return;
     const voices = window.speechSynthesis.getVoices() || [];
     const arVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('ar'));
-    arabicVoice =
-      arVoices.find(v => /sa|eg|jo|lb|sy|ps/i.test(v.lang)) ||
-      arVoices[0] ||
-      null;
+    arabicVoice = arVoices.find(v => /sa|eg|jo|lb|sy|ps/i.test(v.lang)) || arVoices[0] || null;
   }
   if ('speechSynthesis' in window) {
     pickArabicVoice();
@@ -652,18 +629,24 @@ HTML = r"""<!DOCTYPE html>
     const btn = document.getElementById('ttsBtn');
     btn.classList.toggle('off', !ttsEnabled);
     btn.textContent = ttsEnabled ? '🗣️ صوت التعليق' : '🔇 التعليق مسكر';
-    if (!ttsEnabled && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    if (!ttsEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
   }
 
   function loadAiAssets() {
-    const bgUrl = "https://image.pollinations.ai/prompt/cozy%20warm%20luxury%20bedroom%2C%20pink%20fluffy%20velvet%20sofa%20in%20center%2C%20warm%20golden%20bedside%20lamp%20on%20left%2C%20ornate%20golden%20frame%20with%20two%20cows%20on%20wall%2C%20cinematic%20lighting%2C%20photorealistic%2C%208k%2C%20vertical%209%3A16?width=900&height=1600&seed=77&nologo=true";
+    const bgUrl = "https://image.pollinations.ai/prompt/cozy%20warm%20luxury%20bedroom%2C%20pink%20fluffy%20velvet%20sofa%20in%20center%2C%20warm%20golden%20bedside%20lamp%20on%20left%2C%20cinematic%20lighting%2C%20photorealistic%2C%208k%2C%20vertical%209%3A16?width=900&height=1600&seed=77&nologo=true";
     const bg = document.getElementById('bgAi');
     bg.src = bgUrl;
     bg.onerror = () => { bg.style.display = 'none'; };
 
-    const cowUrl = "https://image.pollinations.ai/prompt/photorealistic%20cute%20black%20and%20white%20holstein%20cow%20sitting%20upright%2C%20big%20expressive%20eyes%2C%20golden%20earrings%2C%20full%20body%2C%20centered%2C%20isolated%20on%20solid%20pure%20green%20screen%20background%20%2300ff00%2C%20studio%20lighting%2C%208k%2C%20vertical?width=800&height=1000&seed=42&nologo=true";
+    const paintUrl = "https://image.pollinations.ai/prompt/classic%20oil%20painting%20of%20two%20happy%20black%20and%20white%20holstein%20cows%20smiling%20in%20green%20meadow%2C%20blue%20sky%2C%20warm%20vintage%20art?width=600&height=340&seed=12&nologo=true";
+    const pImg = document.getElementById('paintingAi');
+    pImg.src = paintUrl;
+    pImg.onload = () => {
+      pImg.style.display = 'block';
+      document.querySelectorAll('.frame-inner .p-cow').forEach(el => el.style.display = 'none');
+    };
+
+    const cowUrl = "https://image.pollinations.ai/prompt/cute%20photorealistic%20black%20and%20white%20holstein%20dairy%20cow%20sitting%20upright%20like%20a%20pet%2C%20big%20expressive%20eyes%2C%20pink%20snout%2C%20full%20body%20centered%2C%20plain%20solid%20pure%20chroma%20key%20green%20background%20%2300ff00%2C%20flat%20studio%20lighting%2C%20no%20shadows%20on%20background%2C%208k?width=800&height=1000&seed=108&nologo=true";
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => processGreenScreenCow(img);
@@ -671,12 +654,32 @@ HTML = r"""<!DOCTYPE html>
     img.src = cowUrl;
   }
 
+  function rgbToHsv(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0, v = max;
+    const d = max - min;
+    s = max === 0 ? 0 : d / max;
+    if (max !== min) {
+      switch (max) {
+        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+        case g: h = (b - r) / d + 2; break;
+        case b: h = (r - g) / d + 4; break;
+      }
+      h /= 6;
+    }
+    return [h, s, v];
+  }
+
   function processGreenScreenCow(img) {
     const c = document.getElementById('cowCanvas');
     const w = 420, h = 520;
     c.width = w; c.height = h;
     const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0, w, h);
+
+    // قص آخر 6% من الأسفل لإزالة الـ watermark
+    const srcH = img.height * 0.93;
+    ctx.drawImage(img, 0, 0, img.width, srcH, 0, 0, w, h);
 
     try {
       const idata = ctx.getImageData(0, 0, w, h);
@@ -684,13 +687,17 @@ HTML = r"""<!DOCTYPE html>
       const visited = new Uint8Array(w * h);
       const stack = [];
 
-      const isGreen = (i) => {
+      // إزالة الخلفية الخضرا بذكاء HSV من الحواف للداخل
+      const isGreenKey = (i) => {
         const r = d[i], g = d[i+1], b = d[i+2];
-        return g > 88 && g > r * 1.18 && g > b * 1.18;
+        const [hh, ss, vv] = rgbToHsv(r, g, b);
+        const hueDeg = hh * 360;
+        // أخضر بكل درجاته (فاتح، غامق، ظل)
+        return hueDeg > 62 && hueDeg < 172 && ss > 0.16 && vv > 0.08 && g > r * 1.04 && g > b * 1.04;
       };
 
-      for (let x = 0; x < w; x += 4) stack.push(x, 0, x, h - 1);
-      for (let y = 0; y < h; y += 4) stack.push(0, y, w - 1, y);
+      for (let x = 0; x < w; x += 2) stack.push(x, 0, x, h - 1);
+      for (let y = 0; y < h; y += 2) stack.push(0, y, w - 1, y);
 
       while (stack.length) {
         const y = stack.pop(), x = stack.pop();
@@ -699,12 +706,23 @@ HTML = r"""<!DOCTYPE html>
         if (visited[idx]) continue;
         visited[idx] = 1;
         const pi = idx * 4;
-        if (!isGreen(pi)) continue;
+
+        if (!isGreenKey(pi)) continue;
 
         d[pi+3] = 0;
-        d[pi+1] = Math.min(d[pi+1], (d[pi] + d[pi+2]) >> 1);
+        // Despill: تقليل الأخضر الزائد عالحواف
+        d[pi+1] = Math.min(d[pi+1], Math.max(d[pi], d[pi+2]));
 
         stack.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
+      }
+
+      // Despill إضافي لأي بكسل لسا فيه أخضر خفيف متبقي
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i+3] === 0) continue;
+        const r = d[i], g = d[i+1], b = d[i+2];
+        if (g > r * 1.15 && g > b * 1.15) {
+          d[i+1] = Math.round(Math.max(r, b));
+        }
       }
 
       ctx.putImageData(idata, 0, 0);
@@ -830,7 +848,7 @@ HTML = r"""<!DOCTYPE html>
     } catch (e) {}
   }
 
-  function speakArabic(text, user) {
+  function speakArabic(text) {
     if (!ttsEnabled || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
@@ -840,18 +858,13 @@ HTML = r"""<!DOCTYPE html>
       u.rate = 1.15;
       u.pitch = 1.15;
       u.volume = 1.0;
-      if (user) {
-        // إضافة اسم المستخدم بالنص إذا كان غير لاتيني/عربي أو نطقه مفهوم
-        u.text = text.includes(user) ? text : `${user}، ${text}`;
-      }
       window.speechSynthesis.speak(u);
     } catch (e) {}
   }
 
-  // Leaderboard UI
   function renderLeaderboard(top) {
     if (!Array.isArray(top) || top.length === 0) {
-      lbList.innerHTML = '<div style="font-size:11px; opacity:.65; text-align:center; padding:6px 0;">لسا ما في هدايا...</div>';
+      lbList.innerHTML = '<div style="font-size:11px; opacity:.65; text-align:center; padding:5px 0;">لسا ما في هدايا...</div>';
       return;
     }
     const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
@@ -988,17 +1001,12 @@ HTML = r"""<!DOCTYPE html>
     }
   }
 
+  // الضغط على الأزرار محلياً يرسل للسيرفر عشان يتحدث الـ Leaderboard لكل الشاشات
   function localGift(giftName, action) {
     unlockAudioSilent();
-    const fakeDiamonds = { hit: 1, banana: 10, pepper: 15, crown: 50, wipe: 10, hug: 20, fever: 1000 }[action] || 5;
-    // تحديث لوحة الصدارة محلياً أيضاً للتجربة
-    const testUser = 'أنت (تجربة)';
-    enqueueAction({
-      type: 'gift',
-      user: testUser,
-      gift: giftName,
-      action: action,
-      diamonds: fakeDiamonds
+    const testUser = encodeURIComponent('أنت (تجربة)');
+    fetch(`/test/gift/${encodeURIComponent(giftName)}?user=${testUser}&count=1`).catch(() => {
+      enqueueAction({ type: 'gift', user: 'أنت (تجربة)', gift: giftName, action, diamonds: 5 });
     });
   }
 
@@ -1062,8 +1070,7 @@ HTML = r"""<!DOCTYPE html>
       hug: 'لحظة حنان ودلع!',
       fever: 'فيفر مود! أسطورة اللايف!'
     };
-    // نطق اسم المشاهد + الجملة
-    speakArabic(`${data.user || 'مشاهد'} ${voiceLines[action] || 'أرسل هدية جديدة!'}`, null);
+    speakArabic(`${data.user || 'مشاهد'} ${voiceLines[action] || 'أرسل هدية جديدة!'}`);
 
     flash.style.opacity = action === 'crown' || action === 'fever' ? '0.45' : '0.18';
     setTimeout(() => { flash.style.opacity = '0'; }, 110);
@@ -1171,11 +1178,7 @@ async def websocket_endpoint(ws: WebSocket):
     await ws.accept()
     clients.add(ws)
     try:
-        # إرسال لوحة الصدارة الحالية فور الاتصال
-        await ws.send_text(json.dumps({
-            "type": "leaderboard",
-            "top": get_top_leaderboard()
-        }, ensure_ascii=False))
+        await ws.send_text(json.dumps({"type": "leaderboard", "top": get_top_leaderboard()}, ensure_ascii=False))
         while True:
             await ws.receive_text()
     except WebSocketDisconnect:
@@ -1190,17 +1193,10 @@ async def test_gift(gift_name: str, user: str = "TestUser", count: int = 1):
     diamonds = GIFT_DIAMONDS.get(gift_name.lower(), 10)
     update_leaderboard(user, "", diamonds, count)
     await broadcast({
-        "type": "gift",
-        "user": user,
-        "gift": gift_name,
-        "count": count,
-        "diamonds": diamonds * count,
-        "action": action,
+        "type": "gift", "user": user, "gift": gift_name,
+        "count": count, "diamonds": diamonds * count, "action": action,
     })
-    await broadcast({
-        "type": "leaderboard",
-        "top": get_top_leaderboard(),
-    })
+    await broadcast({"type": "leaderboard", "top": get_top_leaderboard()})
     return {"sent": gift_name, "action": action, "user": user}
 
 
