@@ -16,15 +16,41 @@ TIKTOK_USERNAME = os.getenv("TIKTOK_USERNAME", "").strip().lstrip("@")
 GIFT_ACTIONS = {
     "rose": "hit",
     "tiktok": "hit",
+    "finger heart": "hit",
     "banana": "banana",
-    "donut": "crown",
-    "little crown": "crown",
-    "finger heart": "wipe",
-    "hand hearts": "wipe",
-    "ice cream": "wipe",
     "hot pepper": "pepper",
     "pepper": "pepper",
+    "chili": "pepper",
+    "donut": "crown",
+    "little crown": "crown",
+    "crown": "crown",
+    "ice cream": "wipe",
+    "hand hearts": "wipe",
+    "perfume": "wipe",
     "heart": "hug",
+    "love you": "hug",
+    "hugs": "hug",
+    "kisses": "hug",
+    "friendship necklace": "hug",
+    "galaxy": "fever",
+    "universe": "fever",
+    "lion": "fever",
+    "sports car": "fever",
+}
+
+GIFT_DIAMONDS = {
+    "rose": 1,
+    "tiktok": 1,
+    "finger heart": 5,
+    "banana": 10,
+    "donut": 30,
+    "little crown": 50,
+    "hot pepper": 15,
+    "pepper": 15,
+    "ice cream": 10,
+    "hand hearts": 10,
+    "heart": 20,
+    "galaxy": 1000,
 }
 
 clients = set()
@@ -105,389 +131,939 @@ HTML = r"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Nova Cow LIVE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Nova Realistic Cow LIVE</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&display=swap" rel="stylesheet">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
-  html, body { width: 100vw; height: 100vh; overflow: hidden; background: #3a2218; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100vw; height: 100vh; overflow: hidden; background: #1a0d08; }
 
   .stage {
-    position: relative;
-    width: 100%; height: 100%;
-    background:
-      radial-gradient(circle at 22% 42%, rgba(255,215,130,.85) 0%, rgba(255,170,90,.25) 28%, transparent 55%),
-      linear-gradient(180deg, #8b5a3c 0%, #b87b56 45%, #6e412a 100%);
-    overflow: hidden;
+    position: relative; width: 100%; height: 100%; overflow: hidden;
+    background: #2a150c;
   }
-  .stage.shake { animation: camShake .45s ease; }
+
+  /* خلفية واقعية AI + احتياطي متعدد الطبقات */
+  .bg-ai {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; z-index: 1;
+    filter: saturate(1.15) contrast(1.06) brightness(1.02);
+    transition: filter .3s ease;
+  }
+  .bg-fallback {
+    position: absolute; inset: 0; z-index: 0;
+    background:
+      radial-gradient(circle at 20% 40%, rgba(255,220,130,.9) 0%, rgba(255,160,60,.28) 32%, transparent 58%),
+      radial-gradient(circle at 50% 72%, #ff7ca3 0%, #d94f7c 38%, #5c2e21 85%),
+      linear-gradient(180deg, #6b402b 0%, #a56c49 45%, #3d2014 100%);
+  }
+
+  /* توهج اللمبة وطبقات الإضاءة السينمائية */
+  .warm-glow {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(circle at 18% 36%, rgba(255,230,150,.38), transparent 45%);
+    mix-blend-mode: screen;
+  }
+  .vignette {
+    position: absolute; inset: 0; z-index: 18; pointer-events: none;
+    box-shadow: inset 0 0 110px rgba(0,0,0,.72);
+    transition: box-shadow .25s ease;
+  }
+  .vignette.hit { box-shadow: inset 0 0 160px rgba(255,20,40,.85); }
+  .vignette.pepper { box-shadow: inset 0 0 190px rgba(255,70,0,.95); }
+  .vignette.crown { box-shadow: inset 0 0 180px rgba(255,215,0,.85); }
+  .vignette.hug { box-shadow: inset 0 0 170px rgba(255,60,150,.85); }
+  .vignette.fever { box-shadow: inset 0 0 220px rgba(255,0,110,.95); }
+
+  /* اهتزاز الكاميرا */
+  .camera {
+    position: absolute; inset: 0; z-index: 3;
+    transition: transform .18s cubic-bezier(.2,.9,.3,1.2);
+    transform-origin: center center;
+  }
+  .camera.shake { animation: camShake .45s ease; }
+  .camera.fever-zoom { transform: scale(1.06); }
+
   @keyframes camShake {
     0%,100% { transform: translate(0,0) scale(1); }
-    20% { transform: translate(-8px, 4px) scale(1.02); }
-    40% { transform: translate(8px, -5px) scale(1.02); }
-    60% { transform: translate(-6px, -3px) scale(1.01); }
-    80% { transform: translate(6px, 4px) scale(1.01); }
+    15% { transform: translate(-12px, 6px) scale(1.03) rotate(-.6deg); }
+    35% { transform: translate(12px, -8px) scale(1.03) rotate(.6deg); }
+    55% { transform: translate(-9px, -5px) scale(1.02); }
+    75% { transform: translate(9px, 6px) scale(1.02); }
   }
 
-  /* الرف واللمبة يسار */
-  .shelf {
-    position: absolute; left: 2%; top: 36%; width: 22%; height: 24%;
-    background: linear-gradient(180deg, #d9a066, #8f5b34);
-    border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.4);
-  }
-  .lamp-glow {
-    position: absolute; left: 6%; top: 18%; width: 24vw; height: 24vw;
-    border-radius: 50%;
-    background: radial-gradient(circle, #ffe7a3 0%, rgba(255,200,90,.55) 40%, transparent 70%);
-    filter: blur(6px); pointer-events: none;
-  }
-  .lamp {
-    position: absolute; left: 9%; top: 20%; width: 8vw; height: 10vw;
-    background: linear-gradient(180deg, #ffefc1, #f5b642);
-    clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%);
-    border-radius: 6px;
-    box-shadow: 0 0 25px #ffd269;
-  }
-
-  /* اللوحة الذهبية فوق */
+  /* إطار اللوحة الذهبي الفاخر فوق */
   .frame {
-    position: absolute; top: 11%; left: 53%; transform: translateX(-50%);
-    width: 42%; height: 15%;
-    background: linear-gradient(135deg, #f7d774, #a66b14, #ffe699, #8c560c);
-    padding: 6px; border-radius: 6px;
-    box-shadow: 0 12px 30px rgba(0,0,0,.55), inset 0 0 8px #fff6c2;
-    z-index: 4;
+    position: absolute; top: 10%; left: 53%; transform: translateX(-50%);
+    width: 43%; height: 16%;
+    background: linear-gradient(135deg, #fff2b2, #d49b2a 30%, #7d4c07 60%, #ffdf80 90%);
+    padding: 6px; border-radius: 6px; z-index: 6;
+    box-shadow: 0 14px 35px rgba(0,0,0,.65), inset 0 0 8px #fff8d6;
   }
-  .canvas {
-    width: 100%; height: 100%;
-    background: linear-gradient(180deg, #7ec8f5 0%, #b8e4ff 52%, #67b83b 52%, #478f26 100%);
-    position: relative; overflow: hidden;
+  .frame-inner {
+    width: 100%; height: 100%; overflow: hidden; position: relative;
+    background: linear-gradient(180deg, #78c4f2 0%, #b6e2ff 52%, #5fb034 52%, #3f8520 100%);
     display: flex; align-items: center; justify-content: space-around;
-    padding: 0 5%;
   }
-  .p-cow { font-size: 3.4vw; filter: drop-shadow(0 4px 4px rgba(0,0,0,.35)); }
+  .frame-inner img { width: 100%; height: 100%; object-fit: cover; display: none; }
 
-  /* الكرسي الوردي الفرو */
-  .chair-back {
-    position: absolute; bottom: 12%; left: 50%; transform: translateX(-50%);
-    width: 72%; height: 52%;
-    background:
-      repeating-linear-gradient(90deg, rgba(255,255,255,.12) 0px, rgba(255,255,255,.12) 12px, transparent 12px, transparent 26px),
-      radial-gradient(circle at 50% 20%, #ffb3c9, #f06e95 75%, #c9446c);
-    border-radius: 70px 70px 30px 30px;
-    box-shadow: inset 0 0 45px rgba(255,255,255,.55), 0 20px 45px rgba(0,0,0,.45);
-    z-index: 2;
-  }
-  .chair-arm-l, .chair-arm-r {
-    position: absolute; bottom: 18%; width: 24%; height: 28%;
-    background: radial-gradient(circle at 40% 35%, #ffd0dd, #f27ca0 70%, #c94b72);
-    border-radius: 50%;
-    box-shadow: inset 0 0 25px #fff, 0 12px 25px rgba(0,0,0,.35);
-    z-index: 3;
-  }
-  .chair-arm-l { left: 6%; }
-  .chair-arm-r { right: 6%; }
-
-  /* البقرة الرئيسية (SVG مفصّل) */
-  .cow-wrap {
-    position: absolute; bottom: 8%; left: 50%;
-    transform: translateX(-50%);
-    width: 68vw; max-width: 620px; height: 62vh;
-    z-index: 5;
-    transition: transform .25s ease, filter .25s ease;
-    filter: drop-shadow(0 18px 24px rgba(0,0,0,.55));
-  }
-  .cow-wrap svg { width: 100%; height: 100%; overflow: visible; }
-
-  /* اختياري: لو رفعت cow.png بالريبو بيظهر تلقائياً */
-  .custom-cow {
-    display: none;
+  /* كرسي وردي فرو فاخر (احتياطي) */
+  .chair-glow {
     position: absolute; bottom: 8%; left: 50%; transform: translateX(-50%);
-    height: 62vh; max-width: 90vw; object-fit: contain;
-    border-radius: 24px; z-index: 5;
-    filter: drop-shadow(0 18px 24px rgba(0,0,0,.5));
+    width: 84vw; max-width: 760px; height: 58vh;
+    background: radial-gradient(circle at 50% 28%, rgba(255,185,210,.75), rgba(235,90,135,.35) 65%, transparent 78%);
+    filter: blur(12px); z-index: 3;
   }
 
-  .cow-wrap.hit { animation: cowHit .45s; }
-  .cow-wrap.banana { animation: cowBounce .6s; }
-  .cow-wrap.pepper { animation: cowSpicy .32s 5; }
-  .cow-wrap.crown { animation: cowCrown .9s; }
-  .cow-wrap.wipe { animation: cowGentle 1.2s ease-in-out; }
-  .cow-wrap.hug { animation: cowHeart .8s ease-in-out; }
+  /* حاوية البقرة الواقعية */
+  .cow-container {
+    position: absolute; bottom: 5%; left: 50%; transform: translateX(-50%);
+    width: 76vw; max-width: 680px; height: 66vh;
+    z-index: 7; pointer-events: auto; cursor: pointer;
+    transition: transform .22s cubic-bezier(.2,.9,.3,1.3), filter .22s ease;
+    filter: drop-shadow(0 22px 28px rgba(0,0,0,.65));
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  #cowCanvas {
+    width: 100%; height: 100%; object-fit: contain;
+    display: none;
+  }
+  #cowFallback {
+    width: 100%; height: 100%; overflow: visible;
+    filter: drop-shadow(0 16px 20px rgba(0,0,0,.5));
+  }
+
+  /* حركات البقرة الواقعية */
+  .cow-container.idle { animation: breathe 3.2s ease-in-out infinite; }
+  @keyframes breathe {
+    0%,100% { transform: translateX(-50%) scale(1); }
+    50% { transform: translateX(-50%) scale(1.018) translateY(-4px); }
+  }
+
+  .cow-container.hit { animation: cowHit .48s ease; }
+  .cow-container.banana { animation: cowBanana .65s ease; }
+  .cow-container.pepper { animation: cowPepper .34s 6; }
+  .cow-container.crown { animation: cowCrown 1.1s ease; }
+  .cow-container.wipe { animation: cowWipe 1.3s ease; }
+  .cow-container.hug { animation: cowHug 1s ease; }
+  .cow-container.fever { animation: cowFever .9s ease; }
 
   @keyframes cowHit {
-    0%,100% { transform: translateX(-50%) rotate(0); }
-    25% { transform: translateX(-50%) rotate(-9deg) scale(.97); }
-    75% { transform: translateX(-50%) rotate(9deg) scale(.97); }
+    0%,100% { transform: translateX(-50%) rotate(0) scale(1); }
+    20% { transform: translateX(-50%) rotate(-12deg) scale(.95) translateX(-16px); }
+    50% { transform: translateX(-50%) rotate(10deg) scale(.96) translateX(14px); }
+    80% { transform: translateX(-50%) rotate(-5deg) scale(1.02); }
   }
-  @keyframes cowBounce {
-    0%,100% { transform: translateX(-50%) translateY(0); }
-    50% { transform: translateX(-50%) translateY(-45px) scale(1.05); }
+  @keyframes cowBanana {
+    0%,100% { transform: translateX(-50%) translateY(0) scale(1); }
+    30% { transform: translateX(-50%) translateY(-35px) scale(1.06) rotate(-3deg); }
+    65% { transform: translateX(-50%) translateY(-15px) scale(1.03) rotate(3deg); }
   }
-  @keyframes cowSpicy {
-    0%,100% { transform: translateX(-50%) rotate(0); filter: drop-shadow(0 18px 24px rgba(0,0,0,.55)); }
-    50% { transform: translateX(-50%) rotate(5deg); filter: hue-rotate(-25deg) saturate(2.2) drop-shadow(0 0 35px #ff3b1f); }
+  @keyframes cowPepper {
+    0%,100% { transform: translateX(-50%) rotate(0); filter: drop-shadow(0 22px 28px rgba(0,0,0,.65)); }
+    50% { transform: translateX(-50%) rotate(6deg) translateY(-12px) scale(1.04); filter: hue-rotate(-25deg) saturate(2.4) drop-shadow(0 0 45px #ff4a00); }
   }
   @keyframes cowCrown {
     0%,100% { transform: translateX(-50%) scale(1); }
-    50% { transform: translateX(-50%) scale(1.1); filter: drop-shadow(0 0 40px #ffd700); }
+    35% { transform: translateX(-50%) scale(1.09) translateY(-10px); filter: drop-shadow(0 0 45px #ffd700) brightness(1.1); }
+    70% { transform: translateX(-50%) scale(1.05); }
   }
-  @keyframes cowGentle {
+  @keyframes cowWipe {
     0%,100% { transform: translateX(-50%) rotate(0); }
-    50% { transform: translateX(-50%) rotate(5deg) scale(1.04); }
+    30% { transform: translateX(-50%) rotate(8deg) translateY(6px) scale(1.02); }
+    65% { transform: translateX(-50%) rotate(-6deg) translateY(4px); }
   }
-  @keyframes cowHeart {
+  @keyframes cowHug {
     0%,100% { transform: translateX(-50%) scale(1); }
-    50% { transform: translateX(-50%) scale(1.08); }
+    50% { transform: translateX(-50%) scale(1.11) translateY(-12px); filter: drop-shadow(0 0 40px #ff5ca8); }
+  }
+  @keyframes cowFever {
+    0%,100% { transform: translateX(-50%) scale(1) rotate(0); }
+    25% { transform: translateX(-50%) scale(1.14) rotate(-5deg); filter: drop-shadow(0 0 55px #ff00aa) saturate(1.8); }
+    75% { transform: translateX(-50%) scale(1.14) rotate(5deg); filter: drop-shadow(0 0 55px #00e5ff) saturate(1.8); }
   }
 
-  /* قائمة الهدايا يسار مثل الصورة */
+  /* تاج ثلاثي الأبعاد فوق الراس */
+  .crown-3d {
+    position: absolute; top: 2%; left: 50%; transform: translateX(-50%) translateY(-120px) scale(.4);
+    font-size: clamp(60px, 14vw, 130px); z-index: 12; opacity: 0;
+    filter: drop-shadow(0 0 25px #ffd700) drop-shadow(0 8px 10px rgba(0,0,0,.6));
+    pointer-events: none;
+  }
+  .crown-3d.show {
+    animation: crownDrop 2.8s ease forwards;
+  }
+  @keyframes crownDrop {
+    0% { opacity: 0; transform: translateX(-50%) translateY(-180px) scale(.4) rotate(-15deg); }
+    25% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.1) rotate(0); }
+    40% { transform: translateX(-50%) translateY(-8px) scale(1.02); }
+    85% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.04); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-20px) scale(.9); }
+  }
+
+  /* تاج احتياطي SVG داخل البقرة */
+  .svg-crown {
+    position: absolute; top: 6%; left: 50%; transform: translateX(-50%);
+    width: 28%; z-index: 10; opacity: 0; transition: opacity .25s, transform .25s;
+    pointer-events: none;
+  }
+  .svg-crown.show { opacity: 1; transform: translateX(-50%) translateY(-12px) scale(1.08); }
+
+  /* شريط الهيدر متل لايف تيك توك */
+  .top-hud {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 25;
+    padding: 10px 14px;
+    background: linear-gradient(180deg, rgba(0,0,0,.65), transparent);
+    display: flex; align-items: center; justify-content: space-between;
+    color: #fff;
+  }
+  .live-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: linear-gradient(90deg, #ff2a55, #ff6b00);
+    padding: 4px 10px; border-radius: 8px; font-weight: 900; font-size: clamp(11px, 2.2vw, 16px);
+    box-shadow: 0 0 15px rgba(255,42,85,.7);
+  }
+  .live-dot { width: 8px; height: 8px; background: #fff; border-radius: 50%; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  .viewer-pill {
+    background: rgba(0,0,0,.45); backdrop-filter: blur(6px);
+    padding: 4px 12px; border-radius: 20px; font-size: clamp(11px, 2.2vw, 15px);
+    display: flex; align-items: center; gap: 8px; border: 1px solid rgba(255,255,255,.15);
+  }
+
+  /* أشرطة اللعبة: المزاج والحرارة والكومبو */
+  .stats-box {
+    position: absolute; top: 54px; right: 12px; z-index: 24;
+    display: flex; flex-direction: column; gap: 8px; width: 44%;
+  }
+  .stat-row {
+    background: rgba(15,8,12,.62); backdrop-filter: blur(6px);
+    border-radius: 16px; padding: 6px 10px; color: #fff;
+    border: 1px solid rgba(255,255,255,.12);
+  }
+  .stat-label {
+    display: flex; justify-content: space-between;
+    font-size: clamp(10px, 2vw, 14px); font-weight: 900; margin-bottom: 3px;
+  }
+  .bar-bg { width: 100%; height: 8px; background: rgba(255,255,255,.15); border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 70%; border-radius: 6px; transition: width .35s ease; }
+  #moodFill { background: linear-gradient(90deg, #00e676, #ffea00, #ff4081); }
+  #spiceFill { background: linear-gradient(90deg, #ffab00, #ff3d00, #ff0055); width: 10%; }
+
+  /* كومبو وفيفر */
+  .combo-badge {
+    position: absolute; top: 28%; right: 14px; z-index: 25;
+    font-size: clamp(18px, 4.5vw, 36px); font-weight: 900; color: #ffea00;
+    text-shadow: 0 0 18px #ff3d00, 0 3px 6px #000;
+    opacity: 0; transform: scale(.5); transition: all .25s cubic-bezier(.2,1.4,.4,1);
+    pointer-events: none;
+  }
+  .combo-badge.show { opacity: 1; transform: scale(1.15) rotate(-6deg); }
+  .combo-badge.fever { color: #fff; text-shadow: 0 0 25px #ff00aa, 0 0 45px #00e5ff; }
+
+  /* قائمة الهدايا يسار (قابلة للضغط للتفاعل المباشر) */
   .gift-menu {
-    position: absolute; left: 2.5%; top: 15%; z-index: 15;
-    display: flex; flex-direction: column; gap: 1.6vh;
-    width: 34%;
+    position: absolute; left: 10px; top: 17%; z-index: 24;
+    display: flex; flex-direction: column; gap: 8px; width: 39%;
   }
   .gift-btn {
-    background: rgba(70, 40, 45, .55);
+    background: linear-gradient(135deg, rgba(90,45,55,.78), rgba(45,22,32,.85));
     backdrop-filter: blur(8px);
-    border-radius: 40px;
-    padding: 1vh 1.4vw;
+    border-radius: 30px; padding: 7px 12px;
     display: flex; align-items: center; justify-content: space-between;
-    color: #fff; font-weight: 900; font-size: clamp(12px, 2.3vw, 22px);
-    box-shadow: 0 6px 15px rgba(0,0,0,.35);
-    border: 1px solid rgba(255,255,255,.15);
+    color: #fff; font-weight: 900; font-size: clamp(11px, 2.2vw, 17px);
+    box-shadow: 0 6px 16px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.22);
+    border: 1px solid rgba(255,220,180,.25);
+    cursor: pointer; transition: transform .12s ease, background .2s;
   }
+  .gift-btn:active { transform: scale(.94); background: rgba(255,80,130,.55); }
   .gift-btn .price {
-    display: flex; flex-direction: column; align-items: center; font-size: .75em;
-    color: #ffe28a;
+    display: flex; flex-direction: column; align-items: center;
+    font-size: .72em; color: #ffe28a; line-height: 1.1;
   }
-  .gift-btn .ico { font-size: 1.35em; }
+  .gift-btn .ico { font-size: 1.35em; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
 
-  /* تنبيهات الهدايا والتعليقات وسط/أسفل */
+  /* تنبيهات الهدايا */
   .alerts {
-    position: absolute; bottom: 24%; right: 3%; z-index: 20;
-    display: flex; flex-direction: column-reverse; gap: 1vh;
-    width: 52%;
+    position: absolute; bottom: 26%; right: 12px; z-index: 26;
+    display: flex; flex-direction: column-reverse; gap: 8px;
+    width: 54%; pointer-events: none;
   }
   .alert {
-    background: rgba(0,0,0,.72); color: #fff;
-    padding: 1.2vh 1.6vw; border-radius: 30px;
-    font-size: clamp(13px, 2.4vw, 22px); font-weight: 900;
-    border: 2px solid #ff4d8d;
-    animation: popIn .3s ease;
-    text-align: right;
+    background: linear-gradient(90deg, rgba(255,45,110,.88), rgba(45,15,45,.88));
+    color: #fff; padding: 8px 14px; border-radius: 28px;
+    font-size: clamp(12px, 2.3vw, 19px); font-weight: 900;
+    border: 2px solid #ffd86b;
+    box-shadow: 0 8px 24px rgba(0,0,0,.5), 0 0 18px rgba(255,70,130,.5);
+    animation: popIn .28s cubic-bezier(.2,1.4,.4,1);
+    display: flex; align-items: center; gap: 8px; justify-content: flex-end;
   }
+  .alert img { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #fff; }
   @keyframes popIn {
-    from { opacity: 0; transform: translateY(20px) scale(.9); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    from { opacity: 0; transform: translateX(-40px) scale(.85); }
+    to { opacity: 1; transform: translateX(0) scale(1); }
   }
 
+  /* التعليقات الحية أسفل */
   .comments {
-    position: absolute; bottom: 4%; right: 3%; z-index: 20;
-    width: 65%; display: flex; flex-direction: column-reverse; gap: .8vh;
+    position: absolute; bottom: 4%; right: 10px; z-index: 26;
+    width: 66%; display: flex; flex-direction: column-reverse; gap: 6px;
+    pointer-events: none;
   }
   .comment {
-    background: rgba(25,15,20,.62); color: #fff;
-    padding: .9vh 1.5vw; border-radius: 24px;
-    font-size: clamp(12px, 2.2vw, 20px);
-    text-align: right;
+    background: rgba(18,10,15,.66); backdrop-filter: blur(4px);
+    color: #fff; padding: 6px 14px; border-radius: 22px;
+    font-size: clamp(11px, 2.1vw, 17px); text-align: right;
+    border: 1px solid rgba(255,255,255,.1);
   }
 
-  /* طبقة الجزيئات والمؤثرات */
-  .fx-layer {
-    position: absolute; inset: 0; pointer-events: none; z-index: 30; overflow: hidden;
+  /* كانفس المؤثرات الواقعية 2D/3D */
+  #fxCanvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    z-index: 22; pointer-events: none;
   }
-  .fx-item {
-    position: absolute; font-size: 42px;
-    animation: flyUp 1.4s ease-out forwards;
+
+  /* أزرار الصوت والتجربة السريعة */
+  .quick-bar {
+    position: absolute; bottom: 2.5%; left: 10px; z-index: 28;
+    display: flex; gap: 6px;
   }
-  @keyframes flyUp {
-    0% { opacity: 1; transform: translateY(0) scale(.6) rotate(0); }
-    100% { opacity: 0; transform: translateY(-220px) scale(1.5) rotate(25deg); }
+  .mini-btn {
+    background: rgba(0,0,0,.65); color: #fff; border: 1px solid rgba(255,255,255,.25);
+    border-radius: 20px; padding: 6px 12px; font-size: clamp(11px, 2vw, 15px);
+    font-weight: 900; cursor: pointer; backdrop-filter: blur(6px);
   }
-  .tear {
-    position: absolute; width: 12px; height: 18px;
-    background: #7fd3ff; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-    animation: tearDrop 1.2s ease-in forwards;
-  }
-  @keyframes tearDrop {
-    0% { opacity: 1; transform: translateY(0) scale(.6); }
-    100% { opacity: 0; transform: translateY(180px) scale(1.2); }
+  .mini-btn:active { transform: scale(.92); }
+
+  /* فلاش أبيض لحظي */
+  .flash {
+    position: absolute; inset: 0; z-index: 29; pointer-events: none;
+    background: #fff; opacity: 0; transition: opacity .12s ease;
   }
 </style>
 </head>
 <body>
+
 <div id="stage" class="stage">
+  <div class="bg-fallback"></div>
+  <img id="bgAi" class="bg-ai" alt="" />
 
-  <div class="lamp-glow"></div>
-  <div class="shelf"></div>
-  <div class="lamp"></div>
+  <div class="warm-glow"></div>
+  <div id="vignette" class="vignette"></div>
+  <div id="flash" class="flash"></div>
 
-  <!-- اللوحة الفوقية -->
-  <div class="frame">
-    <div class="canvas">
-      <span class="p-cow">🐄</span>
-      <span class="p-cow" style="font-size:4.2vw">🐄</span>
-      <span class="p-cow">🐄</span>
+  <!-- الهيدر -->
+  <div class="top-hud">
+    <div class="live-badge"><span class="live-dot"></span> LIVE FEST 26</div>
+    <div class="viewer-pill">
+      <span>👁️ <b id="viewers">242</b></span>
+      <span>💎 <b id="diamonds">0</b></span>
     </div>
   </div>
 
-  <!-- الكرسي الوردي -->
-  <div class="chair-back"></div>
-  <div class="chair-arm-l"></div>
-  <div class="chair-arm-r"></div>
-
-  <!-- البقرة الرئيسية SVG مفصلة -->
-  <div id="cow" class="cow-wrap">
-    <svg viewBox="0 0 400 420" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="fur" cx="50%" cy="35%" r="65%">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="70%" stop-color="#f3efe9"/>
-          <stop offset="100%" stop-color="#d5ccc0"/>
-        </radialGradient>
-        <linearGradient id="horn" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#f6d98b"/>
-          <stop offset="100%" stop-color="#8c5e1c"/>
-        </linearGradient>
-      </defs>
-
-      <!-- جسم البقرة -->
-      <ellipse cx="200" cy="330" rx="155" ry="130" fill="url(#fur)"/>
-      <!-- بقع سوداء على الجسم -->
-      <path d="M70,260 C110,220 160,240 150,310 C140,370 60,360 55,310 Z" fill="#1d1d1f"/>
-      <path d="M290,240 C340,230 370,285 345,335 C320,385 255,350 265,290 Z" fill="#1d1d1f"/>
-      <path d="M185,350 C215,335 245,360 235,400 C220,425 175,415 170,380 Z" fill="#1d1d1f"/>
-
-      <!-- الرأس -->
-      <path d="M80,120 C85,30 315,30 320,120 C335,220 285,295 200,295 C115,295 65,220 80,120 Z" fill="url(#fur)" stroke="#d0c6b8" stroke-width="3"/>
-
-      <!-- بقعة سوداء على العين اليمين والرأس -->
-      <path d="M80,140 C65,85 120,45 165,55 C185,95 165,175 130,205 C95,225 72,185 80,140 Z" fill="#18181a"/>
-      <path d="M200,55 C255,45 325,85 315,155 C295,190 250,165 230,135 C205,110 185,75 200,55 Z" fill="#18181a"/>
-
-      <!-- القرون -->
-      <path d="M105,55 C95,15 120,-5 140,10 C130,25 130,40 135,55 Z" fill="url(#horn)"/>
-      <path d="M295,55 C305,15 280,-5 260,10 C270,25 270,40 265,55 Z" fill="url(#horn)"/>
-
-      <!-- الأذنين -->
-      <ellipse cx="78" cy="112" rx="48" ry="24" transform="rotate(-18 78 112)" fill="#18181a"/>
-      <ellipse cx="78" cy="112" rx="30" ry="13" transform="rotate(-18 78 112)" fill="#ffb3c1"/>
-      <ellipse cx="322" cy="112" rx="48" ry="24" transform="rotate(18 322 112)" fill="#18181a"/>
-      <ellipse cx="322" cy="112" rx="30" ry="13" transform="rotate(18 322 112)" fill="#ffb3c1"/>
-
-      <!-- الحلق الذهبي -->
-      <circle cx="82" cy="175" r="14" fill="none" stroke="#ffd86b" stroke-width="5"/>
-      <circle cx="318" cy="175" r="14" fill="none" stroke="#ffd86b" stroke-width="5"/>
-
-      <!-- العيون الكبيرة مع الرموش -->
-      <g>
-        <ellipse cx="142" cy="148" rx="30" ry="34" fill="#fff"/>
-        <ellipse cx="142" cy="148" rx="20" ry="24" fill="#2b1810"/>
-        <circle cx="135" cy="138" r="7" fill="#fff"/>
-        <path d="M108,130 L95,118 M116,118 L108,104 M130,113 L128,96 M148,113 L152,96 M165,118 L175,104" stroke="#111" stroke-width="4" stroke-linecap="round"/>
-      </g>
-      <g>
-        <ellipse cx="258" cy="148" rx="30" ry="34" fill="#fff"/>
-        <ellipse cx="258" cy="148" rx="20" ry="24" fill="#2b1810"/>
-        <circle cx="251" cy="138" r="7" fill="#fff"/>
-        <path d="M292,130 L305,118 M284,118 L292,104 M270,113 L272,96 M252,113 L248,96 M235,118 L225,104" stroke="#111" stroke-width="4" stroke-linecap="round"/>
-      </g>
-
-      <!-- الأنف والفم الوردي -->
-      <ellipse cx="200" cy="240" rx="76" ry="48" fill="#f7c4bc" stroke="#d59c94" stroke-width="3"/>
-      <ellipse cx="172" cy="232" rx="14" ry="10" transform="rotate(-15 172 232)" fill="#3a2220"/>
-      <ellipse cx="228" cy="232" rx="14" ry="10" transform="rotate(15 228 232)" fill="#3a2220"/>
-      <path d="M165,262 Q200,282 235,262" fill="none" stroke="#a86860" stroke-width="4" stroke-linecap="round"/>
-    </svg>
+  <!-- أشرطة اللعبة -->
+  <div class="stats-box">
+    <div class="stat-row">
+      <div class="stat-label"><span>💖 المزاج</span><span id="moodVal">85%</span></div>
+      <div class="bar-bg"><div id="moodFill" class="bar-fill"></div></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-label"><span>🌶️ الحرارة</span><span id="spiceVal">0%</span></div>
+      <div class="bar-bg"><div id="spiceFill" class="bar-fill"></div></div>
+    </div>
   </div>
 
-  <!-- لوحة صورة اختيارية cow.png -->
-  <img id="customCow" class="custom-cow" src="/cow.png" alt="" onload="useCustomCow()" onerror="this.style.display='none'" />
+  <div id="comboBadge" class="combo-badge">COMBO x2</div>
+
+  <!-- الكاميرا والمشهد -->
+  <div id="camera" class="camera">
+    <!-- اللوحة الذهبية -->
+    <div class="frame">
+      <div class="frame-inner">
+        <img id="paintingAi" alt="" />
+        <span class="p-cow" style="font-size:3.8vw">🐄</span>
+        <span class="p-cow" style="font-size:4.8vw">🐄</span>
+        <span class="p-cow" style="font-size:3.8vw">🐄</span>
+      </div>
+    </div>
+
+    <div class="chair-glow"></div>
+
+    <!-- البقرة -->
+    <div id="cow" class="cow-container idle">
+      <!-- تاج SVG احتياطي -->
+      <svg id="svgCrown" class="svg-crown" viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff4a3"/>
+            <stop offset="50%" stop-color="#ffd700"/>
+            <stop offset="100%" stop-color="#b87a00"/>
+          </linearGradient>
+        </defs>
+        <path d="M20,110 L10,35 L60,70 L100,15 L140,70 L190,35 L180,110 Z" fill="url(#cg)" stroke="#fff8c4" stroke-width="4"/>
+        <circle cx="100" cy="15" r="10" fill="#ff2a55"/>
+        <circle cx="10" cy="35" r="8" fill="#00e5ff"/>
+        <circle cx="190" cy="35" r="8" fill="#00e5ff"/>
+        <rect x="22" y="95" width="156" height="18" rx="6" fill="#fff0a0" stroke="#a66b00" stroke-width="3"/>
+      </svg>
+
+      <!-- كانفس البقرة الواقعية -->
+      <canvas id="cowCanvas"></canvas>
+
+      <!-- بقرة SVG فائقة التفاصيل (احتياطي فوري) -->
+      <svg id="cowFallback" viewBox="0 0 420 440" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="furG" cx="48%" cy="32%" r="68%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="62%" stop-color="#f5f0e8"/>
+            <stop offset="100%" stop-color="#cfc3b4"/>
+          </radialGradient>
+          <radialGradient id="snoutG" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="#ffd9d2"/>
+            <stop offset="70%" stop-color="#f2ada4"/>
+            <stop offset="100%" stop-color="#c97e76"/>
+          </radialGradient>
+          <linearGradient id="hornG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fae19c"/>
+            <stop offset="100%" stop-color="#7a4c10"/>
+          </linearGradient>
+        </defs>
+
+        <!-- جسم عريض واقعي -->
+        <ellipse cx="210" cy="340" rx="165" ry="135" fill="url(#furG)"/>
+        <path d="M65,265 C115,215 175,245 160,325 C145,390 55,375 50,315 Z" fill="#161618"/>
+        <path d="M300,240 C355,230 385,290 355,350 C325,405 255,360 270,290 Z" fill="#161618"/>
+        <path d="M185,365 C225,345 255,375 245,415 C225,435 170,425 170,390 Z" fill="#161618"/>
+
+        <!-- رأس -->
+        <path d="M75,120 C82,22 338,22 345,120 C360,235 300,310 210,310 C120,310 60,235 75,120 Z" fill="url(#furG)" stroke="#cfc3b4" stroke-width="3"/>
+
+        <!-- بقع سوداء واقعية -->
+        <path d="M75,145 C58,85 120,38 170,50 C192,95 170,185 130,218 C92,238 66,195 75,145 Z" fill="#141416"/>
+        <path d="M210,48 C270,38 350,82 338,160 C312,200 262,172 240,140 C212,112 190,72 210,48 Z" fill="#141416"/>
+
+        <!-- قرون -->
+        <path d="M100,48 C88,8 116,-14 138,4 C128,20 126,38 132,52 Z" fill="url(#hornG)"/>
+        <path d="M320,48 C332,8 304,-14 282,4 C292,20 294,38 288,52 Z" fill="url(#hornG)"/>
+
+        <!-- آذان -->
+        <ellipse cx="70" cy="112" rx="54" ry="26" transform="rotate(-18 70 112)" fill="#18181a"/>
+        <ellipse cx="70" cy="112" rx="33" ry="14" transform="rotate(-18 70 112)" fill="#ffb3c1"/>
+        <ellipse cx="350" cy="112" rx="54" ry="26" transform="rotate(18 350 112)" fill="#18181a"/>
+        <ellipse cx="350" cy="112" rx="33" ry="14" transform="rotate(18 350 112)" fill="#ffb3c1"/>
+
+        <!-- حلق ذهبي -->
+        <circle cx="74" cy="182" r="16" fill="none" stroke="#ffd86b" stroke-width="6"/>
+        <circle cx="346" cy="182" r="16" fill="none" stroke="#ffd86b" stroke-width="6"/>
+
+        <!-- عيون كبيرة لامعة بالرموش -->
+        <ellipse cx="145" cy="152" rx="34" ry="38" fill="#fff"/>
+        <ellipse cx="145" cy="152" rx="22" ry="26" fill="#2a160e"/>
+        <circle cx="137" cy="141" r="8" fill="#fff"/>
+        <circle cx="154" cy="160" r="4" fill="#fff"/>
+        <path d="M108,132 L92,118 M118,118 L108,102 M134,112 L130,94 M154,112 L158,94 M172,118 L184,102" stroke="#111" stroke-width="4.5" stroke-linecap="round"/>
+
+        <ellipse cx="275" cy="152" rx="34" ry="38" fill="#fff"/>
+        <ellipse cx="275" cy="152" rx="22" ry="26" fill="#2a160e"/>
+        <circle cx="267" cy="141" r="8" fill="#fff"/>
+        <circle cx="284" cy="160" r="4" fill="#fff"/>
+        <path d="M312,132 L328,118 M302,118 L312,102 M286,112 L290,94 M266,112 L262,94 M248,118 L236,102" stroke="#111" stroke-width="4.5" stroke-linecap="round"/>
+
+        <!-- أنف وردي واقعي -->
+        <ellipse cx="210" cy="252" rx="82" ry="52" fill="url(#snoutG)" stroke="#c97e76" stroke-width="3"/>
+        <ellipse cx="180" cy="244" rx="15" ry="11" transform="rotate(-15 180 244)" fill="#2c1715"/>
+        <ellipse cx="240" cy="244" rx="15" ry="11" transform="rotate(15 240 244)" fill="#2c1715"/>
+        <path d="M172,276 Q210,298 248,276" fill="none" stroke="#9e5a52" stroke-width="4.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
 
   <!-- قائمة الهدايا يسار -->
   <div class="gift-menu">
-    <div class="gift-btn"><span>اضربها</span><span class="ico">🌹</span></div>
-    <div class="gift-btn"><span>الشريرة</span><span class="ico">💖</span></div>
-    <div class="gift-btn"><span>امسح دموعي</span><span class="price"><span>🫧</span><span>240</span></span></div>
-    <div class="gift-btn"><span>اكلها موزة</span><span class="price"><span>🍌</span><span>100</span></span></div>
-    <div class="gift-btn"><span>اكلها فلفل</span><span class="price"><span>🌶️</span><span>0</span></span></div>
-    <div class="gift-btn"><span>البسها تاج</span><span class="ico">👑</span></div>
-    <div class="gift-btn"><span>لحظة الحنانة</span><span class="ico">💖</span></div>
+    <div class="gift-btn" onclick="localGift('Rose','hit')"><span>اضربها</span><span class="ico">🌹</span></div>
+    <div class="gift-btn" onclick="localGift('Finger Heart','hit')"><span>الشريرة</span><span class="ico">💖</span></div>
+    <div class="gift-btn" onclick="localGift('Ice Cream','wipe')"><span>امسح دموعي</span><span class="price"><span>🫧</span><span>240</span></span></div>
+    <div class="gift-btn" onclick="localGift('Banana','banana')"><span>اكلها موزة</span><span class="price"><span>🍌</span><span>100</span></span></div>
+    <div class="gift-btn" onclick="localGift('Hot Pepper','pepper')"><span>اكلها فلفل</span><span class="price"><span>🌶️</span><span>15</span></span></div>
+    <div class="gift-btn" onclick="localGift('Little Crown','crown')"><span>البسها تاج</span><span class="ico">👑</span></div>
+    <div class="gift-btn" onclick="localGift('Heart','hug')"><span>لحظة الحنانة</span><span class="ico">💖</span></div>
   </div>
 
+  <!-- التاج -->
+  <div id="crown3d" class="crown-3d">👑</div>
+
+  <!-- تنبيهات وتعليقات -->
   <div id="alerts" class="alerts"></div>
   <div id="comments" class="comments"></div>
-  <div id="fx" class="fx-layer"></div>
+
+  <!-- كانفس المؤثرات -->
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- أزرار سريعة -->
+  <div class="quick-bar">
+    <button class="mini-btn" id="audioBtn" onclick="unlockAudio()">🔊 تشغيل الصوت</button>
+  </div>
 </div>
 
 <script>
   const stage = document.getElementById('stage');
+  const camera = document.getElementById('camera');
   const cow = document.getElementById('cow');
-  const customCow = document.getElementById('customCow');
+  const vignette = document.getElementById('vignette');
+  const flash = document.getElementById('flash');
   const alerts = document.getElementById('alerts');
   const comments = document.getElementById('comments');
-  const fx = document.getElementById('fx');
+  const comboBadge = document.getElementById('comboBadge');
+  const crown3d = document.getElementById('crown3d');
+  const svgCrown = document.getElementById('svgCrown');
+  const moodFill = document.getElementById('moodFill');
+  const moodVal = document.getElementById('moodVal');
+  const spiceFill = document.getElementById('spiceFill');
+  const spiceVal = document.getElementById('spiceVal');
+  const diamondsEl = document.getElementById('diamonds');
+  const viewersEl = document.getElementById('viewers');
 
-  function useCustomCow() {
-    customCow.style.display = 'block';
-    cow.style.display = 'none';
+  let state = { mood: 85, spice: 0, diamonds: 0, combo: 0, comboTimer: null, fever: false };
+  let queue = [];
+  let processing = false;
+  let audioCtx = null;
+  let soundReady = false;
+
+  // ===== 1. تحميل الخلفية والبقر الواقعي AI =====
+  function loadAiAssets() {
+    const bgUrl = "https://image.pollinations.ai/prompt/cozy%20warm%20luxury%20bedroom%2C%20pink%20fluffy%20velvet%20sofa%20in%20center%2C%20warm%20golden%20bedside%20lamp%20on%20left%2C%20ornate%20golden%20frame%20with%20two%20cows%20on%20wall%2C%20cinematic%20lighting%2C%20photorealistic%2C%208k%2C%20vertical%209%3A16?width=900&height=1600&seed=77&nologo=true";
+    const bg = document.getElementById('bgAi');
+    bg.src = bgUrl;
+    bg.onerror = () => { bg.style.display = 'none'; };
+
+    const cowUrl = "https://image.pollinations.ai/prompt/photorealistic%20cute%20black%20and%20white%20holstein%20cow%20sitting%20upright%2C%20big%20expressive%20eyes%2C%20golden%20earrings%2C%20full%20body%2C%20centered%2C%20isolated%20on%20solid%20pure%20green%20screen%20background%20%2300ff00%2C%20studio%20lighting%2C%208k%2C%20vertical?width=800&height=1000&seed=42&nologo=true";
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => processGreenScreenCow(img);
+    img.onerror = () => {};
+    img.src = cowUrl;
   }
 
-  const LABELS = {
-    hit:    (u) => `🌹 ${u} ضربها!`,
-    banana: (u) => `🍌 ${u} أكلها موزة!`,
-    pepper: (u) => `🌶️ ${u} أكلها فلفل!`,
-    crown:  (u) => `👑 ${u} لبّسها تاج!`,
-    wipe:   (u) => `💧 ${u} مسح دموعها!`,
-    hug:    (u) => `💖 ${u} لحظة الحنانة!`,
-    generic:(u, g) => `🎁 ${u} أرسل ${g}`
-  };
+  // قص البقرة من الخلفية الخضراء بـ Flood Fill من الزوايا
+  function processGreenScreenCow(img) {
+    const c = document.getElementById('cowCanvas');
+    const w = 420, h = 520;
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
 
-  function spawnFX(action) {
-    const emojis = { hit: ['🌹','💥','💢'], banana: ['🍌','✨'], pepper: ['🌶️','🔥'], crown: ['👑','✨'], wipe: ['💧','🫧'], hug: ['💖','💕'], generic: ['🎁','✨'] };
-    const list = emojis[action] || emojis.generic;
-    for (let i = 0; i < 7; i++) {
-      const el = document.createElement('div');
-      el.className = 'fx-item';
-      el.textContent = list[Math.floor(Math.random() * list.length)];
-      el.style.left = (25 + Math.random() * 50) + '%';
-      el.style.bottom = (25 + Math.random() * 20) + '%';
-      el.style.animationDelay = (i * 0.06) + 's';
-      fx.appendChild(el);
-      setTimeout(() => el.remove(), 1600);
+    try {
+      const idata = ctx.getImageData(0, 0, w, h);
+      const d = idata.data;
+      const visited = new Uint8Array(w * h);
+      const stack = [];
+
+      const isGreen = (i) => {
+        const r = d[i], g = d[i+1], b = d[i+2];
+        return g > 88 && g > r * 1.18 && g > b * 1.18;
+      };
+
+      // ابدأ من الزوايا والحواف
+      for (let x = 0; x < w; x += 4) {
+        stack.push(x, 0, x, h - 1);
+      }
+      for (let y = 0; y < h; y += 4) {
+        stack.push(0, y, w - 1, y);
+      }
+
+      while (stack.length) {
+        const y = stack.pop(), x = stack.pop();
+        if (x < 0 || x >= w || y < 0 || y >= h) continue;
+        const idx = y * w + x;
+        if (visited[idx]) continue;
+        visited[idx] = 1;
+        const pi = idx * 4;
+        if (!isGreen(pi)) continue;
+
+        // تصفير الأخضر وتقليل الهالة
+        d[pi+3] = 0;
+        d[pi+1] = Math.min(d[pi+1], (d[pi] + d[pi+2]) >> 1);
+
+        stack.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
+      }
+
+      ctx.putImageData(idata, 0, 0);
+      c.style.display = 'block';
+      document.getElementById('cowFallback').style.display = 'none';
+    } catch (e) {
+      // إذا CORS منع القراءة، نترك البقرة SVG الفائقة
+      c.style.display = 'none';
     }
-    if (action === 'wipe') {
-      for (let i = 0; i < 6; i++) {
-        const t = document.createElement('div');
-        t.className = 'tear';
-        t.style.left = (42 + Math.random() * 16) + '%';
-        t.style.bottom = '45%';
-        t.style.animationDelay = (i * 0.1) + 's';
-        fx.appendChild(t);
-        setTimeout(() => t.remove(), 1600);
+  }
+
+  // ===== 2. محرك الصوتيات الواقعي Web Audio API =====
+  function unlockAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    soundReady = true;
+    const btn = document.getElementById('audioBtn');
+    if (btn) btn.textContent = '🔊 الصوت شغال';
+    playMoo(1);
+  }
+
+  function playMoo(pitch = 1) {
+    if (!audioCtx) return;
+    try {
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(140 * pitch, t);
+      osc.frequency.exponentialRampToValueAtTime(92 * pitch, t + 0.45);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(650, t);
+
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.18, t + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
+
+      osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.55);
+    } catch (e) {}
+  }
+
+  function playSFX(action) {
+    if (!audioCtx) return;
+    try {
+      const t = audioCtx.currentTime;
+      if (action === 'hit') {
+        // طرقة + صفعة
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(160, t);
+        osc.frequency.exponentialRampToValueAtTime(42, t + 0.18);
+        g.gain.setValueAtTime(0.35, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + 0.24);
+        playMoo(1.35);
+      } else if (action === 'banana') {
+        // قرمشة + نغمة سعيدة
+        [520, 660, 820].forEach((f, i) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(f, t + i * 0.07);
+          g.gain.setValueAtTime(0.14, t + i * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + 0.14);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(t + i * 0.07); o.stop(t + i * 0.07 + 0.15);
+        });
+        playMoo(1.1);
+      } else if (action === 'pepper') {
+        // صرصرة حارة وإنذار
+        for (let i = 0; i < 6; i++) {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'square';
+          o.frequency.setValueAtTime(i % 2 ? 880 : 660, t + i * 0.08);
+          g.gain.setValueAtTime(0.12, t + i * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.08 + 0.07);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(t + i * 0.08); o.stop(t + i * 0.08 + 0.08);
+        }
+        playMoo(1.6);
+      } else if (action === 'crown') {
+        // نغمة تاج ملكي
+        [523, 659, 784, 1046].forEach((f, i) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(f, t + i * 0.09);
+          g.gain.setValueAtTime(0.18, t + i * 0.09);
+          g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.4);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.42);
+        });
+      } else if (action === 'wipe') {
+        // قطرات ماء هادئة
+        [740, 590, 880].forEach((f, i) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(f, t + i * 0.12);
+          o.frequency.exponentialRampToValueAtTime(f * 0.6, t + i * 0.12 + 0.15);
+          g.gain.setValueAtTime(0.14, t + i * 0.12);
+          g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.12 + 0.2);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(t + i * 0.12); o.stop(t + i * 0.12 + 0.22);
+        });
+      } else {
+        // قلوب / عناق
+        [440, 554, 659].forEach((f, i) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(f, t + i * 0.1);
+          g.gain.setValueAtTime(0.15, t + i * 0.1);
+          g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.1 + 0.35);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(t + i * 0.1); o.stop(t + i * 0.1 + 0.38);
+        });
+      }
+    } catch (e) {}
+  }
+
+  // تعليق صوتي عربي
+  function speakArabic(text) {
+    if (!('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ar-SA';
+      u.rate = 1.18;
+      u.pitch = 1.2;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  // ===== 3. نظام المؤثرات البصري Canvas (ورد، موز، لهب، دموع، قلوب) =====
+  const fxCanvas = document.getElementById('fxCanvas');
+  const fxCtx = fxCanvas.getContext('2d');
+  let particles = [];
+
+  function resizeFx() {
+    fxCanvas.width = window.innerWidth;
+    fxCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeFx);
+  resizeFx();
+
+  function spawnParticles(action) {
+    const w = fxCanvas.width, h = fxCanvas.height;
+    const cx = w * 0.52, cy = h * 0.58;
+
+    const configs = {
+      hit:    { emojis: ['🌹','💥','💢','🥊'], n: 18, speed: 9, gravity: 0.25 },
+      banana: { emojis: ['🍌','✨','💛'], n: 16, speed: 8, gravity: 0.18 },
+      pepper: { emojis: ['🌶️','🔥','💨'], n: 26, speed: 11, gravity: -0.05 },
+      crown:  { emojis: ['👑','✨','⭐','💎'], n: 24, speed: 7, gravity: -0.08 },
+      wipe:   { emojis: ['💧','🫧','🧻'], n: 18, speed: 5, gravity: 0.22 },
+      hug:    { emojis: ['💖','💕','💗','✨'], n: 22, speed: 6, gravity: -0.14 },
+      fever:  { emojis: ['🔥','👑','💎','🌟','💖'], n: 45, speed: 13, gravity: -0.1 },
+      generic:{ emojis: ['🎁','✨'], n: 12, speed: 7, gravity: 0.12 }
+    };
+    const cfg = configs[action] || configs.generic;
+
+    for (let i = 0; i < cfg.n; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (0.4 + Math.random() * 0.8) * cfg.speed;
+      particles.push({
+        x: cx + (Math.random() - 0.5) * 120,
+        y: cy + (Math.random() - 0.5) * 120,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 3,
+        g: cfg.gravity,
+        life: 1,
+        size: 26 + Math.random() * 26,
+        emoji: cfg.emojis[Math.floor(Math.random() * cfg.emojis.length)],
+        rot: (Math.random() - 0.5) * 0.2
+      });
+    }
+  }
+
+  function animateFx() {
+    fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += p.g;
+      p.vx *= 0.985;
+      p.life -= 0.016;
+
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      fxCtx.save();
+      fxCtx.globalAlpha = Math.max(0, Math.min(1, p.life));
+      fxCtx.translate(p.x, p.y);
+      fxCtx.rotate(p.rot);
+      fxCtx.font = `${p.size}px serif`;
+      fxCtx.textAlign = 'center';
+      fxCtx.textBaseline = 'middle';
+      fxCtx.fillText(p.emoji, 0, 0);
+      fxCtx.restore();
+    }
+    requestAnimationFrame(animateFx);
+  }
+  animateFx();
+
+  // ===== 4. حالة اللعبة والكومبو =====
+  function updateStats(action) {
+    if (action === 'hit') { state.mood = Math.max(10, state.mood - 12); state.spice = Math.max(0, state.spice - 5); }
+    if (action === 'banana') { state.mood = Math.min(100, state.mood + 15); }
+    if (action === 'pepper') { state.spice = Math.min(100, state.spice + 28); state.mood = Math.max(5, state.mood - 5); }
+    if (action === 'crown') { state.mood = Math.min(100, state.mood + 25); }
+    if (action === 'wipe') { state.mood = Math.min(100, state.mood + 18); state.spice = Math.max(0, state.spice - 18); }
+    if (action === 'hug' || action === 'fever') { state.mood = Math.min(100, state.mood + 20); }
+
+    // تناقص تدريجي للحرارة
+    setTimeout(() => {
+      state.spice = Math.max(0, state.spice - 12);
+      renderStats();
+    }, 2800);
+
+    renderStats();
+  }
+
+  function renderStats() {
+    moodFill.style.width = state.mood + '%';
+    moodVal.textContent = state.mood + '%';
+    spiceFill.style.width = state.spice + '%';
+    spiceVal.textContent = state.spice + '%';
+  }
+
+  function bumpCombo() {
+    state.combo++;
+    clearTimeout(state.comboTimer);
+    state.comboTimer = setTimeout(() => {
+      state.combo = 0;
+      state.fever = false;
+      comboBadge.classList.remove('show', 'fever');
+      camera.classList.remove('fever-zoom');
+      vignette.classList.remove('fever');
+    }, 4500);
+
+    if (state.combo >= 2) {
+      comboBadge.textContent = `COMBO x${state.combo}`;
+      comboBadge.classList.add('show');
+      if (state.combo >= 5) {
+        state.fever = true;
+        comboBadge.textContent = `🔥 FEVER x${state.combo}`;
+        comboBadge.classList.add('fever');
+        camera.classList.add('fever-zoom');
+        vignette.classList.add('fever');
       }
     }
   }
 
-  function playAction(action) {
-    const target = customCow.style.display === 'block' ? customCow : cow;
-    cow.className = 'cow-wrap';
-    if (action === 'hit') {
-      stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake');
-    }
-    void cow.offsetWidth;
-    cow.classList.add(action === 'generic' ? 'banana' : action);
-    setTimeout(() => { cow.className = 'cow-wrap'; }, 1400);
-    spawnFX(action);
+  // ===== 5. تنفيذ الأكشنات والطابور =====
+  function localGift(giftName, action) {
+    unlockAudioSilent();
+    enqueueAction({
+      type: 'gift',
+      user: 'أنت (تجربة)',
+      gift: giftName,
+      action: action,
+      diamonds: 10
+    });
   }
 
-  function addAlert(text) {
+  function unlockAudioSilent() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function enqueueAction(item) {
+    queue.push(item);
+    if (!processing) processQueue();
+  }
+
+  async function processQueue() {
+    processing = true;
+    while (queue.length) {
+      const item = queue.shift();
+      await executeAction(item);
+      await new Promise(r => setTimeout(r, 900));
+    }
+    processing = false;
+  }
+
+  async function executeAction(data) {
+    unlockAudioSilent();
+
+    if (data.type === 'comment') {
+      addComment(data.user, data.text);
+      return;
+    }
+
+    const action = data.action || 'generic';
+    bumpCombo();
+    updateStats(action);
+    playSFX(action);
+    spawnParticles(action);
+
+    if (data.diamonds) {
+      state.diamonds += data.diamonds;
+      diamondsEl.textContent = state.diamonds;
+    }
+
+    // إشعار
+    const labels = {
+      hit: `🌹 ${data.user} ضربها!`,
+      banana: `🍌 ${data.user} أكلها موزة!`,
+      pepper: `🌶️ ${data.user} أكلها فلفل حار!`,
+      crown: `👑 ${data.user} لبّسها تاج ملكي!`,
+      wipe: `💧 ${data.user} مسح دموعها!`,
+      hug: `💖 ${data.user} لحظة الحنانة!`,
+      fever: `🔥 ${data.user} أطلق وضع الأسطورة!`,
+      generic: `🎁 ${data.user} أرسل ${data.gift}`
+    };
+    addAlert(labels[action] || labels.generic, data.avatar);
+
+    // تعليق صوتي
+    const voiceLines = {
+      hit: 'آي! ليش ضربتوها يا شريرين!',
+      banana: 'ممم موزة طيبة!',
+      pepper: 'يا حر الفلفل! أووووي حار!',
+      crown: 'تاج ملكي! ملكة الجمال!',
+      wipe: 'لا تبكي يا حلوة، مسحنا دموعك!',
+      hug: 'لحظة حنان ودلع!',
+      fever: 'فيفر مود! أسطورة اللايف!'
+    };
+    speakArabic(voiceLines[action] || 'هدية جديدة!');
+
+    // فلاش وإضاءة
+    flash.style.opacity = action === 'crown' || action === 'fever' ? '0.45' : '0.18';
+    setTimeout(() => { flash.style.opacity = '0'; }, 110);
+
+    vignette.className = 'vignette ' + action;
+    if (action === 'hit') {
+      camera.classList.remove('shake'); void camera.offsetWidth; camera.classList.add('shake');
+    }
+
+    // حركة البقرة
+    cow.className = 'cow-container ' + action;
+    if (action === 'crown' || action === 'fever') {
+      crown3d.classList.remove('show'); void crown3d.offsetWidth; crown3d.classList.add('show');
+      svgCrown.classList.add('show');
+    }
+
+    playMoo(action === 'pepper' ? 1.55 : action === 'hit' ? 1.3 : 1.0);
+
+    setTimeout(() => {
+      cow.className = 'cow-container idle';
+      vignette.className = 'vignette';
+      svgCrown.classList.remove('show');
+    }, 1500);
+  }
+
+  function addAlert(text, avatarUrl) {
     const div = document.createElement('div');
     div.className = 'alert';
-    div.textContent = text;
+    if (avatarUrl) {
+      const img = document.createElement('img');
+      img.src = avatarUrl;
+      div.appendChild(img);
+    }
+    const span = document.createElement('span');
+    span.textContent = text;
+    div.appendChild(span);
     alerts.appendChild(div);
-    setTimeout(() => div.remove(), 5000);
+    setTimeout(() => div.remove(), 5200);
   }
 
   function addComment(user, text) {
@@ -498,25 +1074,41 @@ HTML = r"""<!DOCTYPE html>
     while (comments.children.length > 6) comments.firstChild.remove();
   }
 
+  // لمس البقرة = خوار لطيف
+  cow.addEventListener('click', () => {
+    unlockAudioSilent();
+    playMoo(1.05 + Math.random() * 0.2);
+    cow.className = 'cow-container hug';
+    spawnParticles('hug');
+    setTimeout(() => { cow.className = 'cow-container idle'; }, 700);
+  });
+
+  // عداد مشاهدين حي متزايد
+  let viewers = 242;
+  setInterval(() => {
+    viewers += Math.floor(Math.random() * 5) - 1;
+    if (viewers < 180) viewers = 180;
+    viewersEl.textContent = viewers;
+  }, 4000);
+
+  // ===== 6. WebSocket مع السيرفر =====
   const WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
   let ws;
   function connect() {
     ws = new WebSocket(WS_URL);
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
-      if (data.type === 'gift') {
-        const fn = LABELS[data.action] || LABELS.generic;
-        addAlert(fn(data.user, data.gift));
-        playAction(data.action || 'generic');
-      }
-      if (data.type === 'comment') {
-        addComment(data.user, data.text);
+      if (data.type === 'gift' || data.type === 'comment') {
+        enqueueAction(data);
       }
     };
     ws.onclose = () => setTimeout(connect, 2000);
     ws.onerror = () => ws.close();
   }
   connect();
+
+  loadAiAssets();
+  renderStats();
 </script>
 </body>
 </html>
@@ -549,7 +1141,15 @@ async def websocket_endpoint(ws: WebSocket):
 @app.get("/test/gift/{gift_name}")
 async def test_gift(gift_name: str, user: str = "TestUser"):
     action = GIFT_ACTIONS.get(gift_name.lower(), "generic")
-    await broadcast({"type": "gift", "user": user, "gift": gift_name, "count": 1, "action": action})
+    diamonds = GIFT_DIAMONDS.get(gift_name.lower(), 10)
+    await broadcast({
+        "type": "gift",
+        "user": user,
+        "gift": gift_name,
+        "count": 1,
+        "diamonds": diamonds,
+        "action": action,
+    })
     return {"sent": gift_name, "action": action}
 
 
