@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import time
 from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
@@ -12,7 +13,6 @@ from TikTokLive.events import CommentEvent, ConnectEvent, GiftEvent
 
 load_dotenv()
 
-# افتراضي nova_scrolls إذا ما في ENV ولا ملف محفوظ
 ACTIVE_USERNAME = os.getenv("TIKTOK_USERNAME", "nova_scrolls").strip().lstrip("@")
 if os.path.isfile("tiktok_username.txt"):
     try:
@@ -23,17 +23,12 @@ if os.path.isfile("tiktok_username.txt"):
         pass
 
 GIFT_ACTIONS = {
-    # الوردة والموزة والبرسيم = أكل (cow-eat.gif)
     "rose": "eat",
     "banana": "eat",
     "clover": "eat",
     "sunflower": "eat",
     "tiktok": "eat",
-
-    # الدونات
     "donut": "donut",
-
-    # البكاء والحزن
     "ice cream": "cry",
     "hand hearts": "cry",
     "perfume": "cry",
@@ -41,8 +36,6 @@ GIFT_ACTIONS = {
     "finger heart": "cry",
     "love you": "cry",
     "hugs": "cry",
-
-    # الهدايا الكبيرة / الفلفل / التاج = offer (تهديك برسيم ووضع خرافي)
     "hot pepper": "offer",
     "pepper": "offer",
     "chili": "offer",
@@ -63,25 +56,33 @@ GIFT_DIAMONDS = {
 
 clients = set()
 leaderboard = {}
+events_log = []
+event_counter = 0
 live_task = None
 live_client = None
 live_state = "idle"
+last_error = ""
 
 
-def resolve_action(gift_name: str) -> str:
+def resolve_action(gift_name: str, diamonds: int = 0) -> str:
     name = (gift_name or "").strip().lower()
     if name in GIFT_ACTIONS:
         return GIFT_ACTIONS[name]
-    # بحث مرن بالكلمات
-    if "rose" in name or "banana" in name or "clover" in name:
+    if any(k in name for k in ("rose", "banana", "clover", "sunflower", "tiktok", "food", "eat")):
         return "eat"
     if "donut" in name:
         return "donut"
-    if "cry" in name or "heart" in name or "ice" in name:
+    if any(k in name for k in ("cry", "heart", "ice", "sad", "perfume")):
         return "cry"
-    if "pepper" in name or "crown" in name or "galaxy" in name or "lion" in name:
+    if any(k in name for k in ("pepper", "crown", "galaxy", "lion", "car", "offer")):
         return "offer"
-    return "offer"
+    if "hit" in name or "slap" in name:
+        return "hit"
+    if diamonds >= 50:
+        return "offer"
+    if diamonds >= 25:
+        return "donut"
+    return "eat"
 
 
 def update_leaderboard(user, avatar, diamonds, count=1):
@@ -113,40 +114,67 @@ async def broadcast(data):
         clients.discard(ws)
 
 
+async def push_event(data):
+    global event_counter
+    event_counter += 1
+    item = dict(data)
+    item["id"] = event_counter
+    item["ts"] = time.time()
+    events_log.append(item)
+    if len(events_log) > 120:
+        del events_log[:-120]
+    await broadcast(item)
+    return item
+
+
 async def broadcast_status():
-    await broadcast({
+    await push_event({
         "type": "status",
         "username": ACTIVE_USERNAME,
         "state": live_state,
         "connected": live_state == "connected",
+        "error": last_error,
     })
 
 
 def make_client(username):
-    c = TikTokLiveClient(unique_id=username)
+    kwargs = {"unique_id": username}
+    euler_key = os.getenv("EULER_API_KEY", "").strip()
+    if euler_key:
+        try:
+            kwargs["euler_stream_api_key"] = euler_key
+        except Exception:
+            pass
+
+    c = TikTokLiveClient(**kwargs)
 
     @c.on(ConnectEvent)
     async def on_connect(event: ConnectEvent):
-        global live_state
+        global live_state, last_error
         live_state = "connected"
+        last_error = ""
         print(f"[LIVE] Connected @{event.unique_id}", flush=True)
-        await broadcast({"type": "connect", "user": event.unique_id})
+        await push_event({"type": "connect", "user": event.unique_id})
         await broadcast_status()
 
     @c.on(GiftEvent)
     async def on_gift(event: GiftEvent):
-        # ما نتجاهل الهدية الوحيدة أبداً — نعالجها فوراً
         name = event.gift.name or ""
-        action = resolve_action(name)
-        avatar = event.user.avatar_thumb.url_list[0] if event.user.avatar_thumb and event.user.avatar_thumb.url_list else ""
         diamonds = event.gift.diamond_count or GIFT_DIAMONDS.get(name.lower(), 10)
+        action = resolve_action(name, diamonds)
+        avatar = ""
+        try:
+            if event.user.avatar_thumb and event.user.avatar_thumb.url_list:
+                avatar = event.user.avatar_thumb.url_list[0]
+        except Exception:
+            pass
         count = event.repeat_count or 1
 
         print(f"[GIFT] {event.user.nickname} -> {name} x{count} => {action}", flush=True)
 
         update_leaderboard(event.user.nickname, avatar, diamonds, count)
 
-        await broadcast({
+        await push_event({
             "type": "gift",
             "user": event.user.nickname,
             "avatar": avatar,
@@ -155,20 +183,21 @@ def make_client(username):
             "diamonds": diamonds * count,
             "action": action,
         })
-        await broadcast({"type": "leaderboard", "top": get_top_leaderboard()})
+        await push_event({"type": "leaderboard", "top": get_top_leaderboard()})
 
     @c.on(CommentEvent)
     async def on_comment(event: CommentEvent):
-        await broadcast({"type": "comment", "user": event.user.nickname, "text": event.comment})
+        await push_event({"type": "comment", "user": event.user.nickname, "text": event.comment})
 
     return c
 
 
 async def run_live_client(c):
-    global live_state
+    global live_state, last_error
     while True:
         try:
             live_state = "connecting"
+            last_error = ""
             await broadcast_status()
             print(f"[LIVE] Connecting @{ACTIVE_USERNAME} ...", flush=True)
             await c.start()
@@ -177,13 +206,14 @@ async def run_live_client(c):
             raise
         except Exception as e:
             live_state = "error"
+            last_error = str(e)[:180]
             print(f"[LIVE] Error: {e}", flush=True)
             await broadcast_status()
         await asyncio.sleep(4)
 
 
 async def switch_username(new_username: str):
-    global ACTIVE_USERNAME, live_task, live_client, live_state
+    global ACTIVE_USERNAME, live_task, live_client, live_state, last_error
     clean = (new_username or "").strip().lstrip("@")
     if not clean:
         return {"ok": False, "error": "اكتب اسم يوزر تيك توك أول"}
@@ -206,6 +236,7 @@ async def switch_username(new_username: str):
 
     ACTIVE_USERNAME = clean
     live_state = "connecting"
+    last_error = ""
 
     try:
         with open("tiktok_username.txt", "w", encoding="utf-8") as f:
@@ -242,6 +273,15 @@ if os.path.isdir("assets"):
     app.mount("/assets", StaticFiles(directory="assets"), name="assets")
 
 
+def list_assets():
+    if os.path.isdir("assets"):
+        try:
+            return sorted(os.listdir("assets"))
+        except Exception:
+            return []
+    return []
+
+
 @app.get("/")
 async def index():
     if os.path.isfile("index.html"):
@@ -251,18 +291,37 @@ async def index():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "username": ACTIVE_USERNAME or None, "state": live_state}
+    return {
+        "status": "ok",
+        "username": ACTIVE_USERNAME or None,
+        "state": live_state,
+        "error": last_error,
+        "clients": len(clients),
+    }
 
 
 @app.get("/api/config")
 async def api_config():
-    files = []
-    if os.path.isdir("assets"):
-        try:
-            files = os.listdir("assets")
-        except Exception:
-            files = []
-    return {"username": ACTIVE_USERNAME or "", "state": live_state, "assets": files}
+    return {
+        "username": ACTIVE_USERNAME or "",
+        "state": live_state,
+        "error": last_error,
+        "assets": list_assets(),
+    }
+
+
+@app.get("/api/poll")
+async def api_poll(since: int = 0):
+    new_events = [e for e in events_log if e["id"] > since]
+    return {
+        "events": new_events,
+        "last_id": event_counter,
+        "top": get_top_leaderboard(),
+        "username": ACTIVE_USERNAME or "",
+        "state": live_state,
+        "error": last_error,
+        "assets": list_assets(),
+    }
 
 
 @app.post("/api/set-user")
@@ -288,6 +347,7 @@ async def websocket_endpoint(ws: WebSocket):
         await ws.send_text(json.dumps({"type": "leaderboard", "top": get_top_leaderboard()}, ensure_ascii=False))
         await ws.send_text(json.dumps({
             "type": "status", "username": ACTIVE_USERNAME, "state": live_state,
+            "connected": live_state == "connected", "error": last_error,
         }, ensure_ascii=False))
         while True:
             await ws.receive_text()
@@ -299,27 +359,31 @@ async def websocket_endpoint(ws: WebSocket):
 
 @app.get("/test/gift/{gift_name}")
 async def test_gift(gift_name: str, user: str = "ضيف_اللايف", count: int = 1):
-    action = resolve_action(gift_name)
-    diamonds = GIFT_DIAMONDS.get(gift_name.lower(), 10)
+    diamonds = GIFT_DIAMONDS.get(gift_name.lower(), 20)
+    action = resolve_action(gift_name, diamonds)
     update_leaderboard(user, "", diamonds, count)
-    await broadcast({
-        "type": "gift", "user": user, "gift": gift_name,
-        "count": count, "diamonds": diamonds * count, "action": action,
+    await push_event({
+        "type": "gift",
+        "user": user,
+        "gift": gift_name,
+        "count": count,
+        "diamonds": diamonds * count,
+        "action": action,
     })
-    await broadcast({"type": "leaderboard", "top": get_top_leaderboard()})
-    return {"sent": gift_name, "action": action}
+    await push_event({"type": "leaderboard", "top": get_top_leaderboard()})
+    return {"sent": gift_name, "action": action, "id": event_counter}
 
 
 @app.get("/test/comment")
 async def test_comment(text: str = "هلا والله", user: str = "ضيف_اللايف"):
-    await broadcast({"type": "comment", "user": user, "text": text})
+    await push_event({"type": "comment", "user": user, "text": text})
     return {"sent": text}
 
 
 @app.get("/test/reset")
 async def test_reset():
     leaderboard.clear()
-    await broadcast({"type": "leaderboard", "top": []})
+    await push_event({"type": "leaderboard", "top": []})
     return {"reset": True}
 
 
