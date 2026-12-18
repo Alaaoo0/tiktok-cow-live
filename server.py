@@ -4,7 +4,7 @@ import os
 from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from TikTokLive import TikTokLiveClient
@@ -12,13 +12,11 @@ from TikTokLive.events import CommentEvent, ConnectEvent, GiftEvent
 
 load_dotenv()
 
-TIKTOK_USERNAME = os.getenv("TIKTOK_USERNAME", "").strip().lstrip("@")
-
 GIFT_ACTIONS = {
     "rose": "hit",
     "tiktok": "hit",
     "finger heart": "hit",
-    "banana": "banana",
+    "banana": "eat",
     "clover": "eat",
     "sunflower": "eat",
     "hot pepper": "pepper",
@@ -49,6 +47,20 @@ GIFT_DIAMONDS = {
 
 clients = set()
 leaderboard = {}
+
+# اسم الحساب الحالي: من env أو من ملف محفوظ أو فاضي
+ACTIVE_USERNAME = os.getenv("TIKTOK_USERNAME", "").strip().lstrip("@")
+if os.path.isfile("tiktok_username.txt"):
+    try:
+        saved = open("tiktok_username.txt", "r", encoding="utf-8").read().strip().lstrip("@")
+        if saved:
+            ACTIVE_USERNAME = saved
+    except Exception:
+        pass
+
+live_task = None
+live_client = None
+live_state = "idle"
 
 
 def update_leaderboard(user, avatar, diamonds, count=1):
@@ -84,15 +96,27 @@ async def broadcast(data):
         clients.discard(ws)
 
 
-client = TikTokLiveClient(unique_id=TIKTOK_USERNAME) if TIKTOK_USERNAME else None
+async def broadcast_status():
+    await broadcast({
+        "type": "status",
+        "username": ACTIVE_USERNAME,
+        "state": live_state,
+        "connected": live_state == "connected",
+    })
 
-if client:
-    @client.on(ConnectEvent)
+
+def make_client(username):
+    c = TikTokLiveClient(unique_id=username)
+
+    @c.on(ConnectEvent)
     async def on_connect(event: ConnectEvent):
+        global live_state
+        live_state = "connected"
         print(f"[LIVE] Connected @{event.unique_id}", flush=True)
         await broadcast({"type": "connect", "user": event.unique_id})
+        await broadcast_status()
 
-    @client.on(GiftEvent)
+    @c.on(GiftEvent)
     async def on_gift(event: GiftEvent):
         if event.gift.streakable and not event.streaking:
             return
@@ -115,33 +139,92 @@ if client:
         })
         await broadcast({"type": "leaderboard", "top": get_top_leaderboard()})
 
-    @client.on(CommentEvent)
+    @c.on(CommentEvent)
     async def on_comment(event: CommentEvent):
-        await broadcast({"type": "comment", "user": event.user.nickname, "text": event.comment})
+        await broadcast({
+            "type": "comment",
+            "user": event.user.nickname,
+            "text": event.comment,
+        })
+
+    return c
 
 
-async def live_runner():
+async def run_live_client(c):
+    global live_state
     while True:
         try:
-            await client.start()
+            live_state = "connecting"
+            await broadcast_status()
+            await c.start()
         except asyncio.CancelledError:
+            live_state = "idle"
             raise
         except Exception as e:
+            live_state = "error"
             print(f"[LIVE] error: {e}", flush=True)
+            await broadcast_status()
         await asyncio.sleep(5)
+
+
+async def switch_username(new_username: str):
+    global ACTIVE_USERNAME, live_task, live_client, live_state
+
+    clean = (new_username or "").strip().lstrip("@")
+    if not clean:
+        return {"ok": False, "error": "اكتب اسم يوزر تيك توك أول"}
+
+    # إيقاف الاتصال القديم
+    if live_task:
+        live_task.cancel()
+        try:
+            await live_task
+        except Exception:
+            pass
+        live_task = None
+
+    if live_client:
+        try:
+            if hasattr(live_client, "disconnect"):
+                await live_client.disconnect()
+        except Exception:
+            pass
+        live_client = None
+
+    ACTIVE_USERNAME = clean
+    live_state = "connecting"
+
+    try:
+        with open("tiktok_username.txt", "w", encoding="utf-8") as f:
+            f.write(clean)
+    except Exception:
+        pass
+
+    live_client = make_client(clean)
+    live_task = asyncio.create_task(run_live_client(live_client))
+    print(f"[LIVE] Switched to @{clean}", flush=True)
+
+    await broadcast_status()
+    return {"ok": True, "username": clean, "state": live_state}
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    task = None
-    if client:
-        task = asyncio.create_task(live_runner())
-        print(f"[LIVE] listening @{TIKTOK_USERNAME}", flush=True)
+    global live_task, live_client, live_state
+    if ACTIVE_USERNAME:
+        live_client = make_client(ACTIVE_USERNAME)
+        live_task = asyncio.create_task(run_live_client(live_client))
+        print(f"[LIVE] listening @{ACTIVE_USERNAME}", flush=True)
     else:
-        print("[LIVE] TIKTOK_USERNAME not set", flush=True)
+        live_state = "no_user"
+        print("[LIVE] TIKTOK_USERNAME not set — use UI button to link account", flush=True)
     yield
-    if task:
-        task.cancel()
+    if live_task:
+        live_task.cancel()
+        try:
+            await live_task
+        except Exception:
+            pass
 
 
 app = FastAPI(lifespan=lifespan)
@@ -159,7 +242,48 @@ async def index():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "tiktok": TIKTOK_USERNAME or None, "clients": len(clients)}
+    return {
+        "status": "ok",
+        "username": ACTIVE_USERNAME or None,
+        "state": live_state,
+        "clients": len(clients),
+    }
+
+
+@app.get("/api/config")
+async def api_config():
+    files = []
+    if os.path.isdir("assets"):
+        try:
+            files = os.listdir("assets")
+        except Exception:
+            files = []
+    return {
+        "username": ACTIVE_USERNAME or "",
+        "state": live_state,
+        "assets": files,
+    }
+
+
+@app.get("/api/assets")
+async def api_assets():
+    files = []
+    if os.path.isdir("assets"):
+        try:
+            files = os.listdir("assets")
+        except Exception:
+            files = []
+    return {"files": files}
+
+
+@app.post("/api/set-user")
+async def api_set_user(username: str = Query(default="")):
+    return await switch_username(username)
+
+
+@app.get("/api/set-user/{username}")
+async def api_set_user_get(username: str):
+    return await switch_username(username)
 
 
 @app.get("/leaderboard")
@@ -176,6 +300,12 @@ async def websocket_endpoint(ws: WebSocket):
             "type": "leaderboard",
             "top": get_top_leaderboard()
         }, ensure_ascii=False))
+        await ws.send_text(json.dumps({
+            "type": "status",
+            "username": ACTIVE_USERNAME,
+            "state": live_state,
+            "connected": live_state == "connected",
+        }, ensure_ascii=False))
         while True:
             await ws.receive_text()
     except WebSocketDisconnect:
@@ -190,8 +320,12 @@ async def test_gift(gift_name: str, user: str = "ضيف_اللايف", count: in
     diamonds = GIFT_DIAMONDS.get(gift_name.lower(), 10)
     update_leaderboard(user, "", diamonds, count)
     await broadcast({
-        "type": "gift", "user": user, "gift": gift_name,
-        "count": count, "diamonds": diamonds * count, "action": action,
+        "type": "gift",
+        "user": user,
+        "gift": gift_name,
+        "count": count,
+        "diamonds": diamonds * count,
+        "action": action,
     })
     await broadcast({"type": "leaderboard", "top": get_top_leaderboard()})
     return {"sent": gift_name, "action": action, "user": user}
