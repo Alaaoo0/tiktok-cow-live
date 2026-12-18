@@ -7,6 +7,8 @@ from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
+
 from TikTokLive import TikTokLiveClient
 from TikTokLive.events import (
     CommentEvent,
@@ -22,6 +24,7 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent
 INDEX_FILE = BASE_DIR / "index.html"
+ASSETS_DIR = BASE_DIR / "assets"
 
 TIKTOK_USERNAME = os.getenv("TIKTOK_USERNAME", "").strip().lstrip("@")
 
@@ -186,7 +189,6 @@ if client:
             "user": getattr(event, "unique_id", ""),
         })
 
-
     @client.on(RoomUserSeqEvent)
     async def on_viewers(event: RoomUserSeqEvent):
         global viewer_count
@@ -206,13 +208,11 @@ if client:
         except Exception as error:
             print(f"[VIEWERS ERROR] {error}", flush=True)
 
-
     @client.on(LikeEvent)
     async def on_like(event: LikeEvent):
         global total_likes
 
         try:
-            # TikTok يرسل مجموع اللايكات التراكمي.
             current_total = int(event.total or 0)
 
             if current_total >= total_likes:
@@ -237,7 +237,6 @@ if client:
         except Exception as error:
             print(f"[LIKES ERROR] {error}", flush=True)
 
-
     @client.on(FollowEvent)
     async def on_follow(event: FollowEvent):
         try:
@@ -252,7 +251,6 @@ if client:
 
         except Exception as error:
             print(f"[FOLLOW ERROR] {error}", flush=True)
-
 
     @client.on(ShareEvent)
     async def on_share(event: ShareEvent):
@@ -270,7 +268,6 @@ if client:
 
         except Exception as error:
             print(f"[SHARE ERROR] {error}", flush=True)
-
 
     @client.on(GiftEvent)
     async def on_gift(event: GiftEvent):
@@ -343,11 +340,11 @@ if client:
         except Exception as error:
             print(f"[GIFT ERROR] {error}", flush=True)
 
-
     @client.on(CommentEvent)
     async def on_comment(event: CommentEvent):
         try:
             user = safe_user_name(getattr(event, "user", None))
+
             comment = (
                 getattr(event, "content", None)
                 or getattr(event, "comment", "")
@@ -418,6 +415,16 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
+# عرض الصور والملفات الموجودة داخل مجلد assets
+if ASSETS_DIR.exists():
+    app.mount(
+        "/assets",
+        StaticFiles(directory=str(ASSETS_DIR)),
+        name="assets",
+    )
+else:
+    print("[ASSETS ERROR] assets directory not found.", flush=True)
+
 
 @app.get("/")
 async def index():
@@ -443,6 +450,8 @@ async def health():
         "diamonds": total_diamonds,
         "viewers": viewer_count,
         "likes": total_likes,
+        "assets_exists": ASSETS_DIR.exists(),
+        "cow_image_exists": (ASSETS_DIR / "cow.png").exists(),
     }
 
 
@@ -574,4 +583,3 @@ if __name__ == "__main__":
         host="0.0.0.0",
         port=int(os.getenv("PORT", "8000")),
     )
-    
