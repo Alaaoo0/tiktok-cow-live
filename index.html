@@ -8,9 +8,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; user-select: none; }
   html, body { width: 100%; height: 100dvh; overflow: hidden; background: #1a1014; color: #fff; }
   .bg-stage { position: fixed; inset: 0; background: radial-gradient(circle at 50% 45%, #3a2028 0%, #1a1014 72%); display: flex; align-items: center; justify-content: center; padding: 10px; }
-  #cowImage { width: 100%; height: 100%; object-fit: contain; transition: opacity 0.18s ease, transform 0.25s ease; }
-  #cowImage.action-pop { animation: cowPop 0.45s ease; }
-  @keyframes cowPop { 0% { transform: scale(1); } 40% { transform: scale(1.04) rotate(-1deg); } 75% { transform: scale(0.98) rotate(1deg); } 100% { transform: scale(1); } }
+  #cowImage { width: 100%; height: 100%; object-fit: contain; transition: opacity 0.18s ease; }
 
   .leaderboard-card { position: fixed; top: 10px; right: 10px; width: min(210px, 38vw); background: rgba(18, 14, 22, 0.78); border: 1.5px solid rgba(255, 210, 80, 0.45); border-radius: 14px; padding: 7px 9px; backdrop-filter: blur(6px); z-index: 20; }
   .leaderboard-title { color: #ffd45a; font-weight: 900; font-size: 12px; text-align: right; margin-bottom: 5px; }
@@ -105,6 +103,7 @@ let soundOn = true;
 let currentAction = 'cry';
 let actionResetTimer = null;
 let lastEventId = null;
+let actionLocked = false; // ✅ الحركة الوحيدة — تقفل لحد ما تخلص
 const preloaded = {};
 
 const cowImage = document.getElementById('cowImage');
@@ -160,34 +159,48 @@ async function preloadAllGifs() {
   await Promise.all(names.map(preloadImage));
 }
 
-// ✅ بدون decode — تبديل فوري + إرجاع مضمون للبكاء
-function setCowAction(action, durationMs = 6500) {
+// ✅ حركة واحدة فقط — بدون هزة، ومقفولة لحد ما تخلص
+function setCowAction(action, durationMs = 6500, force = false) {
+  // إذا في حركة شغالة حالياً — نتجاهل الهدية الجديدة (إلا إذا force للتجربة)
+  if (actionLocked && !force) {
+    console.log('⏸️ حركة شغالة حالياً — تجاهل:', action);
+    return false;
+  }
+
+  if (force) {
+    clearTimeout(actionResetTimer);
+    actionLocked = false;
+  }
+
   const src = assetUrl(action);
   console.log('➡️ setCowAction:', action, '→', src);
 
   if (cowImage.getAttribute('src') !== src) {
     cowImage.src = src;
   }
-  cowImage.classList.remove('action-pop');
-  void cowImage.offsetWidth;
-  cowImage.classList.add('action-pop');
 
   currentAction = action;
   clearTimeout(actionResetTimer);
 
-  if (action !== 'cry') {
-    actionResetTimer = setTimeout(() => {
-      const crySrc = assetUrl('cry');
-      console.log('↩️ reset to cry:', crySrc);
-      if (cowImage.getAttribute('src') !== crySrc) {
-        cowImage.src = crySrc;
-      }
-      cowImage.classList.remove('action-pop');
-      void cowImage.offsetWidth;
-      cowImage.classList.add('action-pop');
-      currentAction = 'cry';
-    }, durationMs);
+  // البكاء = الوضع الأساسي، ما يقفل
+  if (action === 'cry') {
+    actionLocked = false;
+    return true;
   }
+
+  // قفل الحركة لحد ما تخلص
+  actionLocked = true;
+  actionResetTimer = setTimeout(() => {
+    const crySrc = assetUrl('cry');
+    console.log('↩️ رجوع للبكاء:', crySrc);
+    if (cowImage.getAttribute('src') !== crySrc) {
+      cowImage.src = crySrc;
+    }
+    currentAction = 'cry';
+    actionLocked = false;
+  }, durationMs);
+
+  return true;
 }
 
 function showToast(user, gift) {
@@ -243,9 +256,12 @@ function handlePollResult(data) {
     if (ev.type !== 'gift') continue;
     if (ev.id && ev.id === lastEventId) continue;
     lastEventId = ev.id;
-    showToast(ev.user || 'مشاهد', ev.gift || 'هدية');
-    playBeep();
-    setCowAction(ev.action || 'eat');
+
+    // ✅ نحاول تشغيل الحركة، وإذا كانت مقفولة نتجاهل الهدية كلياً
+    if (setCowAction(ev.action || 'eat')) {
+      showToast(ev.user || 'مشاهد', ev.gift || 'هدية');
+      playBeep();
+    }
   }
 }
 
@@ -303,11 +319,12 @@ function saveUser() {
     }).catch(() => alert('خطأ في الاتصال بالسيرفر'));
 }
 
-// ✅ التجربة
+// ✅ التجربة (force = تقدر تجرب حتى لو في حركة شغالة)
 window.simulateGift = function(action = 'offer', user = 'تجربة', gift = 'Galaxy') {
-  showToast(user, gift);
-  playBeep();
-  setCowAction(action);
+  if (setCowAction(action, 6500, true)) {
+    showToast(user, gift);
+    playBeep();
+  }
 };
 
 const _testParams = new URLSearchParams(location.search);
