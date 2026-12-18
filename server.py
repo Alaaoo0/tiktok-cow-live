@@ -65,7 +65,7 @@ last_error = ""
 
 
 def list_assets():
-    exts = (".gif", ".png", ".jpg", ".jpeg", ".webp", ".mp4")
+    exts = (".gif", ".png", ".jpg", ".jpeg", ".webp")
     if os.path.isdir("assets"):
         try:
             return sorted([f for f in os.listdir("assets") if f.lower().endswith(exts)])
@@ -86,7 +86,7 @@ def resolve_action(gift_name: str, diamonds: int = 0) -> str:
         return "cry"
     if any(k in name for k in ("pepper", "crown", "galaxy", "lion", "car", "offer")):
         return "offer"
-    if "hit" in name or "slap" in name:
+    if "hit" in name or "slap" in name or "tiktok" in name:
         return "hit"
     if diamonds >= 50:
         return "offer"
