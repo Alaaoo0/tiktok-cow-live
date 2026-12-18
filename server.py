@@ -1,5 +1,6 @@
 import os
 import asyncio
+import json
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
@@ -15,44 +16,73 @@ TIKTOK_USERNAME = os.getenv("TIKTOK_USERNAME", "")
 app = FastAPI()
 app.mount("/assets", StaticFiles(directory="assets"), name="assets")
 
-# قاموس ربط الهدايا بالحركات (تمت إضافة البرسيم)
+# 🎁 قاموس الهدايا → الحركات
 GIFT_ACTIONS = {
+    # 💥 ضرب/إزعاج
     "rose": "hit",
     "tiktok": "hit",
     "finger heart": "hit",
     "boxing gloves": "hit",
+    "punch": "hit",
+    "slap": "hit",
+
+    # 🍀 أكل البرسيم
     "banana": "eat",
-    "doughnut": "eat",
-    "donut": "eat",
-    "ice cream": "eat",
+    "clover": "eat",
+    "برسيم": "eat",
+    "شامروك": "eat",
+    "shamrock": "eat",
     "corn": "eat",
-    "clover": "eat",       # برسيم بالإنجليزية
-    "برسيم": "eat",        # برسيم بالعربية
-    "شامروك": "eat",       # اسم آخر شائع للبرسيم في تيك توك
+    "grass": "eat",
+    "hay": "eat",
+
+    # 🍩 أكل الدونت
+    "donut": "donut",
+    "doughnut": "donut",
+    "ice cream": "donut",
+    "cookie": "donut",
+    "cake": "donut",
+    "candy": "donut",
+
+    # 🌶️ فلفل حار
     "hot pepper": "pepper",
     "pepper": "pepper",
     "chili": "pepper",
+    "spicy": "pepper",
+
+    # 👑 تاج
     "crown": "crown",
     "little crown": "crown",
-    "cry": "cry",
-    "tears": "cry",
+    "tiara": "crown",
+
+    # 💖 حب وعناق
     "hand hearts": "hug",
     "heart": "hug",
     "love you": "hug",
     "hugs": "hug",
     "kisses": "hug",
     "friendship necklace": "hug",
-    "galaxy": "fever",
-    "universe": "fever",
-    "lion": "fever",
-    "sports car": "fever",
+    "rose heart": "hug",
+
+    # 🎁 هدايا كبيرة (تمدد اليد بالبرسيم)
+    "galaxy": "offer",
+    "universe": "offer",
+    "lion": "offer",
+    "sports car": "offer",
+    "rocket": "offer",
+    "drama queen": "offer",
+    "diamond": "offer",
+    "gold bar": "offer",
 }
 
+# 💎 قيمة الماسات لكل هدية
 GIFT_DIAMONDS = {
     "rose": 1, "tiktok": 1, "finger heart": 5, "banana": 10,
     "donut": 30, "doughnut": 30, "little crown": 50, "crown": 99,
     "hot pepper": 15, "pepper": 15, "ice cream": 10, "hand hearts": 10,
-    "heart": 20, "galaxy": 1000, "clover": 10, "برسيم": 10, "شامروك": 10
+    "heart": 20, "galaxy": 1000, "universe": 5000, "lion": 29999,
+    "sports car": 5000, "clover": 10, "برسيم": 10, "شامروك": 10,
+    "donut": 30, "doughnut": 30,
 }
 
 def gift_action(name):
@@ -64,9 +94,8 @@ clients = set()
 
 async def broadcast(data: dict):
     if clients:
-        import json
         message = json.dumps(data, ensure_ascii=False)
-        await asyncio.gather(*(client.send_text(message) for client in clients))
+        await asyncio.gather(*(c.send_text(message) for c in clients))
 
 if client:
     @client.on(ConnectEvent)
