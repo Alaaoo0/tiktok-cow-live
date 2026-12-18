@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -43,7 +44,7 @@ body {
 
 .header {
     position: absolute;
-    top: 35px;
+    top: 25px;
     left: 50%;
     transform: translateX(-50%);
     width: 90%;
@@ -86,8 +87,7 @@ body {
     height: 25%;
     border: 12px solid #a76c43;
     border-radius: 12px;
-    background:
-        linear-gradient(180deg, #9ed9f4 0 60%, #83c77c 60%);
+    background: linear-gradient(180deg, #9ed9f4 0 60%, #83c77c 60%);
     box-shadow: 0 12px 30px #603b3040;
     overflow: hidden;
 }
@@ -148,18 +148,36 @@ body {
 
 .cow {
     position: relative;
+    width: min(75%, 500px);
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: center bottom;
+    user-select: none;
+}
+
+.cow-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 22px 20px #51352e55);
+}
+
+.cow-fallback {
+    display: none;
     font-size: clamp(170px, 34vw, 360px);
     line-height: 1;
     filter: drop-shadow(0 22px 20px #51352e55);
-    transform-origin: center bottom;
-    user-select: none;
 }
 
 .cow.hit {
     animation: hit .65s ease;
 }
 
-.cow.eat {
+.cow.eat,
+.cow.banana {
     animation: eat 1.1s ease;
 }
 
@@ -203,8 +221,14 @@ body {
 }
 
 @keyframes pepper {
-    0%,100% { transform: rotate(0); filter: drop-shadow(0 0 0 red); }
-    50% { transform: rotate(10deg); filter: drop-shadow(0 0 35px red); }
+    0%,100% {
+        transform: rotate(0);
+        filter: drop-shadow(0 0 0 red);
+    }
+    50% {
+        transform: rotate(10deg);
+        filter: drop-shadow(0 0 35px red);
+    }
 }
 
 @keyframes cry {
@@ -216,7 +240,10 @@ body {
 
 @keyframes crown {
     0%,100% { transform: scale(1); }
-    50% { transform: scale(1.2); filter: drop-shadow(0 0 35px gold); }
+    50% {
+        transform: scale(1.2);
+        filter: drop-shadow(0 0 35px gold);
+    }
 }
 
 @keyframes hug {
@@ -286,7 +313,7 @@ body {
 }
 
 .alert {
-    background: #432238eF;
+    background: #432238ef;
     border: 2px solid #ffb7d1;
     color: white;
     padding: 10px 16px;
@@ -364,6 +391,14 @@ body {
     .sofa {
         height: 40%;
     }
+
+    .cow {
+        width: 85%;
+    }
+
+    .alerts {
+        width: 48%;
+    }
 }
 </style>
 </head>
@@ -395,7 +430,15 @@ body {
     <div class="sofa"></div>
 
     <div class="cow-area">
-        <div id="cow" class="cow">🐮</div>
+        <div id="cow" class="cow">
+            <img
+                class="cow-image"
+                src="assets/cow.png"
+                alt="البقرة"
+                onerror="this.style.display='none'"
+            >
+            <span class="cow-fallback">🐮</span>
+        </div>
     </div>
 
     <div id="effects" class="effects"></div>
@@ -407,6 +450,9 @@ body {
 
 <script>
 const cow = document.getElementById("cow");
+const cowImage = document.querySelector(".cow-image");
+const cowFallback = document.querySelector(".cow-fallback");
+
 const alerts = document.getElementById("alerts");
 const comments = document.getElementById("comments");
 const effects = document.getElementById("effects");
@@ -415,6 +461,16 @@ const diamondsElement = document.getElementById("diamonds");
 
 let totalDiamonds = 0;
 let speechEnabled = true;
+
+cowImage.addEventListener("load", () => {
+    cowImage.style.display = "block";
+    cowFallback.style.display = "none";
+});
+
+cowImage.addEventListener("error", () => {
+    cowImage.style.display = "none";
+    cowFallback.style.display = "block";
+});
 
 const ACTIONS = {
     hit: {
@@ -494,9 +550,7 @@ function showEffect(emoji) {
 
     effects.appendChild(item);
 
-    setTimeout(() => {
-        item.remove();
-    }, 1300);
+    setTimeout(() => item.remove(), 1300);
 }
 
 function playAction(action) {
@@ -565,7 +619,8 @@ function handleGift(data) {
 
     if (data.diamonds) {
         totalDiamonds += Number(data.diamonds);
-        diamondsElement.textContent = totalDiamonds.toLocaleString("ar");
+        diamondsElement.textContent =
+            totalDiamonds.toLocaleString("ar");
     }
 }
 
