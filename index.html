@@ -7,168 +7,48 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; user-select: none; }
   html, body { width: 100%; height: 100dvh; overflow: hidden; background: #1a1014; color: #fff; }
-
-  .bg-stage {
-    position: fixed; inset: 0;
-    background: radial-gradient(circle at 50% 45%, #3a2028 0%, #1a1014 72%);
-    display: flex; align-items: center; justify-content: center;
-    padding: 10px;
-  }
-
-  /* ✅ البقرة تظهر كاملة */
-  #cowImage {
-    width: 100%; height: 100%;
-    object-fit: contain;
-    transition: opacity 0.18s ease, transform 0.25s ease;
-  }
+  .bg-stage { position: fixed; inset: 0; background: radial-gradient(circle at 50% 45%, #3a2028 0%, #1a1014 72%); display: flex; align-items: center; justify-content: center; padding: 10px; }
+  #cowImage { width: 100%; height: 100%; object-fit: contain; transition: opacity 0.18s ease, transform 0.25s ease; }
   #cowImage.action-pop { animation: cowPop 0.45s ease; }
-  @keyframes cowPop {
-    0% { transform: scale(1); }
-    40% { transform: scale(1.04) rotate(-1deg); }
-    75% { transform: scale(0.98) rotate(1deg); }
-    100% { transform: scale(1); }
-  }
+  @keyframes cowPop { 0% { transform: scale(1); } 40% { transform: scale(1.04) rotate(-1deg); } 75% { transform: scale(0.98) rotate(1deg); } 100% { transform: scale(1); } }
 
-  /* بطولة المتصدرين - مصغّرة */
-  .leaderboard-card {
-    position: fixed; top: 10px; right: 10px;
-    width: min(210px, 38vw);
-    background: rgba(18, 14, 22, 0.78);
-    border: 1.5px solid rgba(255, 210, 80, 0.45);
-    border-radius: 14px;
-    padding: 7px 9px;
-    backdrop-filter: blur(6px);
-    z-index: 20;
-  }
-  .leaderboard-title {
-    color: #ffd45a; font-weight: 900; font-size: 12px; text-align: right; margin-bottom: 5px;
-  }
-  .lb-row {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 6px; padding: 4px 0; font-size: 11px;
-    border-top: 1px solid rgba(255,255,255,0.08);
-  }
+  .leaderboard-card { position: fixed; top: 10px; right: 10px; width: min(210px, 38vw); background: rgba(18, 14, 22, 0.78); border: 1.5px solid rgba(255, 210, 80, 0.45); border-radius: 14px; padding: 7px 9px; backdrop-filter: blur(6px); z-index: 20; }
+  .leaderboard-title { color: #ffd45a; font-weight: 900; font-size: 12px; text-align: right; margin-bottom: 5px; }
+  .lb-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 0; font-size: 11px; border-top: 1px solid rgba(255,255,255,0.08); }
   .lb-row:first-of-type { border-top: none; }
   .lb-user { display: flex; align-items: center; gap: 5px; font-weight: 700; overflow: hidden; }
   .lb-avatar { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; background: #444; }
   .lb-diamonds { color: #ffd45a; font-weight: 900; direction: ltr; white-space: nowrap; }
 
-  /* شريط الحالة - مصغّر */
-  .status-pill {
-    position: fixed; top: 104px; right: 10px;
-    background: rgba(15, 12, 18, 0.82);
-    border: 1px solid rgba(255,255,255,0.2);
-    border-radius: 14px;
-    padding: 4px 10px;
-    font-size: 11px; font-weight: 800;
-    display: flex; align-items: center; gap: 6px;
-    z-index: 20;
-  }
+  .status-pill { position: fixed; top: 104px; right: 10px; background: rgba(15, 12, 18, 0.82); border: 1px solid rgba(255,255,255,0.2); border-radius: 14px; padding: 4px 10px; font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 6px; z-index: 20; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #ffca28; }
   .dot.online { background: #00e676; box-shadow: 0 0 8px #00e676; }
 
-  /* ✅ قائمة الهدايا مصغّرة جدًا حتى ما تغطي البقرة */
-  .legend-card {
-    position: fixed; top: 150px; left: 10px;
-    width: min(190px, 42vw);
-    background: rgba(42, 20, 30, 0.78);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 14px;
-    padding: 7px 7px 4px;
-    backdrop-filter: blur(6px);
-    z-index: 20;
-  }
-  .legend-title {
-    text-align: center; color: #ffb4c8; font-weight: 900; font-size: 11px;
-    margin-bottom: 6px;
-  }
-  .legend-item {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 5px;
-    background: rgba(80, 35, 55, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    border-radius: 10px;
-    padding: 3px 6px;
-    margin-bottom: 4px;
-  }
+  .legend-card { position: fixed; top: 150px; left: 10px; width: min(190px, 42vw); background: rgba(42, 20, 30, 0.78); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; padding: 7px 7px 4px; backdrop-filter: blur(6px); z-index: 20; }
+  .legend-title { text-align: center; color: #ffb4c8; font-weight: 900; font-size: 11px; margin-bottom: 6px; }
+  .legend-item { display: flex; align-items: center; justify-content: space-between; gap: 5px; background: rgba(80, 35, 55, 0.55); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 10px; padding: 3px 6px; margin-bottom: 4px; }
   .legend-text { text-align: right; flex: 1; overflow: hidden; }
   .legend-text b { display: block; color: #ffd45a; font-size: 10px; margin-bottom: 1px; white-space: nowrap; }
   .legend-text span { font-size: 9px; color: #f2d9e1; white-space: nowrap; }
-  .legend-thumb {
-    width: 26px; height: 26px; border-radius: 7px; object-fit: cover;
-    border: 1px solid rgba(255,255,255,0.25);
-    background: #2a1520;
-    flex-shrink: 0;
-  }
+  .legend-thumb { width: 26px; height: 26px; border-radius: 7px; object-fit: cover; border: 1px solid rgba(255,255,255,0.25); background: #2a1520; flex-shrink: 0; }
 
-  /* التوست */
-  .toast-wrap {
-    position: fixed; left: 50%; bottom: 20%;
-    transform: translateX(-50%);
-    display: flex; flex-direction: column; gap: 6px; align-items: center;
-    z-index: 30; pointer-events: none;
-  }
-  .toast {
-    background: linear-gradient(90deg, #8a1c48, #b3245a);
-    border: 2px solid #ffd45a;
-    color: #fff;
-    padding: 8px 18px;
-    border-radius: 999px;
-    font-size: 14px;
-    font-weight: 900;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.55);
-    animation: toastIn 0.25s ease;
-    white-space: nowrap;
-  }
-  @keyframes toastIn {
-    from { opacity: 0; transform: translateY(10px) scale(0.94); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-  }
+  .toast-wrap { position: fixed; left: 50%; bottom: 20%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; z-index: 30; pointer-events: none; }
+  .toast { background: linear-gradient(90deg, #8a1c48, #b3245a); border: 2px solid #ffd45a; color: #fff; padding: 8px 18px; border-radius: 999px; font-size: 14px; font-weight: 900; box-shadow: 0 6px 20px rgba(0,0,0,0.55); animation: toastIn 0.25s ease; white-space: nowrap; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(10px) scale(0.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
-  /* الشريط السفلي */
-  .bottom-bar {
-    position: fixed; bottom: 10px; left: 50%;
-    transform: translateX(-50%);
-    display: flex; align-items: center; gap: 6px;
-    z-index: 25; flex-wrap: wrap; justify-content: center;
-    width: min(96vw, 700px);
-  }
-  .pill-btn {
-    background: rgba(12, 12, 14, 0.86);
-    border: 1px solid rgba(255,255,255,0.22);
-    color: #fff;
-    padding: 7px 12px;
-    border-radius: 999px;
-    font-size: 12px; font-weight: 800;
-    cursor: pointer;
-    display: inline-flex; align-items: center; gap: 5px;
-  }
+  .bottom-bar { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; z-index: 25; flex-wrap: wrap; justify-content: center; width: min(96vw, 700px); }
+  .pill-btn { background: rgba(12, 12, 14, 0.86); border: 1px solid rgba(255,255,255,0.22); color: #fff; padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
   .pill-btn.active { border-color: #00e676; box-shadow: 0 0 10px rgba(0,230,118,0.35); }
   .pill-btn.red { border-color: #ff5252; }
   .pill-btn.gold { border-color: #ffd45a; color: #ffd45a; }
 
-  body.clean-mode .leaderboard-card,
-  body.clean-mode .legend-card,
-  body.clean-mode .bottom-bar,
-  body.clean-mode .status-pill {
-    display: none !important;
-  }
+  body.clean-mode .leaderboard-card, body.clean-mode .legend-card, body.clean-mode .bottom-bar, body.clean-mode .status-pill { display: none !important; }
 
-  .modal {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.78);
-    display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
-  }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
   .modal.open { display: flex; }
-  .modal-box {
-    background: #1b1418; border: 2px solid #ffd45a; border-radius: 16px;
-    width: 100%; max-width: 360px; padding: 16px;
-    display: flex; flex-direction: column; gap: 10px;
-  }
+  .modal-box { background: #1b1418; border: 2px solid #ffd45a; border-radius: 16px; width: 100%; max-width: 360px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
   .modal-box h3 { color: #ffd45a; text-align: center; font-size: 16px; }
-  .modal-box input {
-    background: #0e0a0d; border: 1px solid #555; color: #fff;
-    padding: 10px; border-radius: 10px; font-size: 14px; direction: ltr;
-  }
+  .modal-box input { background: #0e0a0d; border: 1px solid #555; color: #fff; padding: 10px; border-radius: 10px; font-size: 14px; direction: ltr; }
   .modal-actions { display: flex; gap: 8px; }
   .modal-actions button { flex: 1; }
 </style>
@@ -182,10 +62,7 @@
 <div class="leaderboard-card">
   <div class="leaderboard-title">🏆 أقوى الداعمين</div>
   <div id="leaderboardBody">
-    <div class="lb-row">
-      <div class="lb-user">لسا ما في هدايا...</div>
-      <div class="lb-diamonds">💎</div>
-    </div>
+    <div class="lb-row"><div class="lb-user">لسا ما في هدايا...</div><div class="lb-diamonds">💎</div></div>
   </div>
 </div>
 
@@ -196,46 +73,11 @@
 
 <div class="legend-card">
   <div class="legend-title">🎁 الهدايا وشو تعمل بالبقرة</div>
-
-  <div class="legend-item">
-    <div class="legend-text">
-      <b>قلوب / آيس كريم</b>
-      <span>تبكي وتحزن</span>
-    </div>
-    <img class="legend-thumb" id="thumbCry" src="assets/cow-cry.gif" alt="">
-  </div>
-
-  <div class="legend-item">
-    <div class="legend-text">
-      <b>دونات</b>
-      <span>تأكل دونت لذيذ</span>
-    </div>
-    <img class="legend-thumb" id="thumbDonut" src="assets/cow-donut.gif" alt="">
-  </div>
-
-  <div class="legend-item">
-    <div class="legend-text">
-      <b>وردة / موزة / برسيم</b>
-      <span>تأكل وتبسط</span>
-    </div>
-    <img class="legend-thumb" id="thumbEat" src="assets/cow-eat.gif" alt="">
-  </div>
-
-  <div class="legend-item">
-    <div class="legend-text">
-      <b>ضربة / تيك توك</b>
-      <span>تتألم من الضربة</span>
-    </div>
-    <img class="legend-thumb" id="thumbHit" src="assets/cow-hit.gif" alt="">
-  </div>
-
-  <div class="legend-item">
-    <div class="legend-text">
-      <b>تاج / مجرة / هدية غالية</b>
-      <span>وضع أسطوري</span>
-    </div>
-    <img class="legend-thumb" id="thumbOffer" src="assets/cow-offer.gif" alt="">
-  </div>
+  <div class="legend-item"><div class="legend-text"><b>قلوب / آيس كريم</b><span>تبكي وتحزن</span></div><img class="legend-thumb" id="thumbCry" src="assets/cow-cry.gif" alt=""></div>
+  <div class="legend-item"><div class="legend-text"><b>دونات</b><span>تأكل دونت لذيذ</span></div><img class="legend-thumb" id="thumbDonut" src="assets/cow-donut.gif" alt=""></div>
+  <div class="legend-item"><div class="legend-text"><b>وردة / موزة / برسيم</b><span>تأكل وتبسط</span></div><img class="legend-thumb" id="thumbEat" src="assets/cow-eat.gif" alt=""></div>
+  <div class="legend-item"><div class="legend-text"><b>ضربة / تيك توك</b><span>تتألم من الضربة</span></div><img class="legend-thumb" id="thumbHit" src="assets/cow-hit.gif" alt=""></div>
+  <div class="legend-item"><div class="legend-text"><b>تاج / مجرة / هدية غالية</b><span>وضع أسطوري</span></div><img class="legend-thumb" id="thumbOffer" src="assets/cow-offer.gif" alt=""></div>
 </div>
 
 <div class="toast-wrap" id="toastWrap"></div>
@@ -263,6 +105,7 @@ let soundOn = true;
 let currentAction = 'cry';
 let actionResetTimer = null;
 let lastEventId = null;
+const preloaded = {};
 
 const cowImage = document.getElementById('cowImage');
 const toastWrap = document.getElementById('toastWrap');
@@ -271,9 +114,10 @@ const statusDot = document.getElementById('statusDot');
 const leaderboardBody = document.getElementById('leaderboardBody');
 const userBtn = document.getElementById('userBtn');
 
-// ✅ الدالة كما طلبتها بالضبط
+cowImage.addEventListener('error', () => console.error('❌ IMG ERROR:', cowImage.src));
+cowImage.addEventListener('load', () => console.log('✅ IMG LOADED:', cowImage.src));
+
 function findFileForAction(action) {
-    // 1) إذا كانت قائمة الصور محمّلة، ابحث فيها
     if (availableAssets && availableAssets.length > 0) {
         const lower = availableAssets.map(f => f.toLowerCase());
         const matchKw = kws => {
@@ -288,25 +132,39 @@ function findFileForAction(action) {
         if (action === "cry") return matchKw(["cry", "tear"]);
         if (action === "offer") return matchKw(["offer", "crown", "pepper"]);
     }
-
-    // 2) احتياطي: استخدم الأسماء الثابتة الموجودة في مجلد assets
     const fallback = {
-        hit:   "cow-hit.gif",
-        eat:   "cow-eat.gif",
-        donut: "cow-donut.gif",
-        cry:   "cow-cry.gif",
-        offer: "cow-offer.gif"
+        hit: "cow-hit.gif", eat: "cow-eat.gif", donut: "cow-donut.gif",
+        cry: "cow-cry.gif", offer: "cow-offer.gif"
     };
     return fallback[action] || "cow-cry.gif";
 }
 
 function assetUrl(action) {
   const name = findFileForAction(action);
-  return name.startsWith('assets/') || name.startsWith('/assets/') ? name : ('assets/' + name);
+  return (name.startsWith('assets/') || name.startsWith('/assets/')) ? name : ('assets/' + name);
 }
 
+function preloadImage(name) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => { preloaded[name] = true; console.log('✅ preloaded:', name); resolve(true); };
+    img.onerror = () => { preloaded[name] = false; console.error('❌ preload failed:', name); resolve(false); };
+    img.src = 'assets/' + name;
+  });
+}
+
+async function preloadAllGifs() {
+  const names = availableAssets.length ? availableAssets : [
+    'cow-cry.gif','cow-eat.gif','cow-donut.gif','cow-hit.gif','cow-offer.gif'
+  ];
+  await Promise.all(names.map(preloadImage));
+}
+
+// ✅ بدون decode — تبديل فوري + إرجاع مضمون للبكاء
 function setCowAction(action, durationMs = 6500) {
   const src = assetUrl(action);
+  console.log('➡️ setCowAction:', action, '→', src);
+
   if (cowImage.getAttribute('src') !== src) {
     cowImage.src = src;
   }
@@ -316,9 +174,14 @@ function setCowAction(action, durationMs = 6500) {
 
   currentAction = action;
   clearTimeout(actionResetTimer);
+
   if (action !== 'cry') {
     actionResetTimer = setTimeout(() => {
-      cowImage.src = assetUrl('cry');
+      const crySrc = assetUrl('cry');
+      console.log('↩️ reset to cry:', crySrc);
+      if (cowImage.getAttribute('src') !== crySrc) {
+        cowImage.src = crySrc;
+      }
       cowImage.classList.remove('action-pop');
       void cowImage.offsetWidth;
       cowImage.classList.add('action-pop');
@@ -332,12 +195,8 @@ function showToast(user, gift) {
   el.className = 'toast';
   el.textContent = `🎁 ${user} أرسل ${gift}!`;
   toastWrap.appendChild(el);
-  while (toastWrap.children.length > 1) {
-    toastWrap.removeChild(toastWrap.firstChild);
-  }
-  setTimeout(() => {
-    if (el.parentNode) el.parentNode.removeChild(el);
-  }, 2800);
+  while (toastWrap.children.length > 1) toastWrap.removeChild(toastWrap.firstChild);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 2800);
 }
 
 function playBeep() {
@@ -358,22 +217,12 @@ function playBeep() {
 
 function renderLeaderboard(top) {
   if (!top || !top.length) {
-    leaderboardBody.innerHTML = `
-      <div class="lb-row">
-        <div class="lb-user">لسا ما في هدايا...</div>
-        <div class="lb-diamonds">💎</div>
-      </div>`;
+    leaderboardBody.innerHTML = `<div class="lb-row"><div class="lb-user">لسا ما في هدايا...</div><div class="lb-diamonds">💎</div></div>`;
     return;
   }
   leaderboardBody.innerHTML = top.map(u => {
-    const avatar = u.avatar
-      ? `<img class="lb-avatar" src="${u.avatar}" onerror="this.style.display='none'">`
-      : '';
-    return `
-      <div class="lb-row">
-        <div class="lb-user">${avatar}<span>${u.user}</span></div>
-        <div class="lb-diamonds">${u.diamonds} 💎</div>
-      </div>`;
+    const avatar = u.avatar ? `<img class="lb-avatar" src="${u.avatar}" onerror="this.style.display='none'">` : '';
+    return `<div class="lb-row"><div class="lb-user">${avatar}<span>${u.user}</span></div><div class="lb-diamonds">${u.diamonds} 💎</div></div>`;
   }).join('');
 }
 
@@ -386,19 +235,14 @@ function handlePollResult(data) {
     statusText.textContent = `جاري الاتصال @${st.username || ''}`;
     statusDot.classList.remove('online');
   }
-  if (st.username) {
-    userBtn.textContent = `🔗 @${st.username}`;
-  }
-  if (st.leaderboard) {
-    renderLeaderboard(st.leaderboard);
-  }
+  if (st.username) userBtn.textContent = `🔗 @${st.username}`;
+  if (st.leaderboard) renderLeaderboard(st.leaderboard);
 
   const events = data.events || [];
   for (const ev of events) {
     if (ev.type !== 'gift') continue;
     if (ev.id && ev.id === lastEventId) continue;
     lastEventId = ev.id;
-
     showToast(ev.user || 'مشاهد', ev.gift || 'هدية');
     playBeep();
     setCowAction(ev.action || 'eat');
@@ -419,15 +263,13 @@ async function loadAssets() {
     const res = await fetch('/api/assets', { cache: 'no-store' });
     const data = await res.json();
     availableAssets = data.assets || [];
-  } catch (e) {
-    availableAssets = [];
-  }
+  } catch (e) { availableAssets = []; }
+  await preloadAllGifs();
   setThumb('thumbCry', 'cry');
   setThumb('thumbDonut', 'donut');
   setThumb('thumbEat', 'eat');
   setThumb('thumbHit', 'hit');
   setThumb('thumbOffer', 'offer');
-
   cowImage.src = assetUrl('cry');
 }
 
@@ -442,10 +284,7 @@ function toggleSound() {
   btn.classList.toggle('active', soundOn);
   btn.textContent = soundOn ? '🔊 الصوت شغال' : '🔇 الصوت مقفول';
 }
-
-function toggleClean() {
-  document.body.classList.toggle('clean-mode');
-}
+function toggleClean() { document.body.classList.toggle('clean-mode'); }
 
 function openSettings() {
   document.getElementById('settingsModal').classList.add('open');
@@ -453,29 +292,18 @@ function openSettings() {
     document.getElementById('cfgUser').value = c.username || '';
   }).catch(() => {});
 }
-
-function closeSettings() {
-  document.getElementById('settingsModal').classList.remove('open');
-}
-
+function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
 function saveUser() {
   const username = document.getElementById('cfgUser').value.trim().replace(/^@/, '');
   if (!username) return alert('اكتب اسم المستخدم');
-  fetch('/api/config', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username })
-  }).then(r => r.json()).then(res => {
-    if (res.ok) {
-      userBtn.textContent = `🔗 @${res.username}`;
-      closeSettings();
-    } else {
-      alert(res.error || 'خطأ');
-    }
-  }).catch(() => alert('خطأ في الاتصال بالسيرفر'));
+  fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username }) })
+    .then(r => r.json()).then(res => {
+      if (res.ok) { userBtn.textContent = `🔗 @${res.username}`; closeSettings(); }
+      else alert(res.error || 'خطأ');
+    }).catch(() => alert('خطأ في الاتصال بالسيرفر'));
 }
 
-// ✅ تجربة سريعة من الرابط: ?test=offer أو ?test=donut أو ?test=hit أو ?test=eat أو ?test=cry
+// ✅ التجربة
 window.simulateGift = function(action = 'offer', user = 'تجربة', gift = 'Galaxy') {
   showToast(user, gift);
   playBeep();
@@ -485,9 +313,7 @@ window.simulateGift = function(action = 'offer', user = 'تجربة', gift = 'Ga
 const _testParams = new URLSearchParams(location.search);
 const _testAction = _testParams.get('test');
 if (_testAction) {
-  setTimeout(() => {
-    window.simulateGift(_testAction, 'تجربة', 'هدية تجريبية');
-  }, 900);
+  setTimeout(() => window.simulateGift(_testAction, 'تجربة', 'هدية تجريبية'), 1200);
 }
 
 loadAssets().then(() => pollLoop());
