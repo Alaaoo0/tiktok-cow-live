@@ -27,7 +27,7 @@ GIFT_ACTIONS = {
     "banana": "eat",
     "clover": "eat",
     "sunflower": "eat",
-    "tiktok": "eat",
+    "tiktok": "hit",
     "donut": "donut",
     "ice cream": "cry",
     "hand hearts": "cry",
@@ -64,11 +64,21 @@ live_state = "idle"
 last_error = ""
 
 
+def list_assets():
+    exts = (".gif", ".png", ".jpg", ".jpeg", ".webp", ".mp4")
+    if os.path.isdir("assets"):
+        try:
+            return sorted([f for f in os.listdir("assets") if f.lower().endswith(exts)])
+        except Exception:
+            return []
+    return []
+
+
 def resolve_action(gift_name: str, diamonds: int = 0) -> str:
     name = (gift_name or "").strip().lower()
     if name in GIFT_ACTIONS:
         return GIFT_ACTIONS[name]
-    if any(k in name for k in ("rose", "banana", "clover", "sunflower", "tiktok", "food", "eat")):
+    if any(k in name for k in ("rose", "banana", "clover", "sunflower", "food", "eat")):
         return "eat"
     if "donut" in name:
         return "donut"
@@ -273,15 +283,6 @@ if os.path.isdir("assets"):
     app.mount("/assets", StaticFiles(directory="assets"), name="assets")
 
 
-def list_assets():
-    if os.path.isdir("assets"):
-        try:
-            return sorted(os.listdir("assets"))
-        except Exception:
-            return []
-    return []
-
-
 @app.get("/")
 async def index():
     if os.path.isfile("index.html"):
@@ -296,6 +297,7 @@ async def health():
         "username": ACTIVE_USERNAME or None,
         "state": live_state,
         "error": last_error,
+        "assets": list_assets(),
         "clients": len(clients),
     }
 
@@ -308,6 +310,11 @@ async def api_config():
         "error": last_error,
         "assets": list_assets(),
     }
+
+
+@app.get("/api/assets")
+async def api_assets():
+    return {"assets": list_assets()}
 
 
 @app.get("/api/poll")
