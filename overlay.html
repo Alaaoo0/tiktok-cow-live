@@ -1,197 +1,49 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cow LIVE Overlay</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&display=swap" rel="stylesheet">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
-  html, body { width: 1080px; height: 1920px; overflow: hidden; }
-  body {
-    background: linear-gradient(180deg, #f7c6d0 0%, #f3a6b8 40%, #f9dce2 100%);
-    position: relative;
-  }
-
-  /* اللوحة فوق */
-  .painting {
-    position: absolute; top: 150px; left: 50%; transform: translateX(-50%);
-    width: 430px; height: 250px;
-    border: 16px solid #c78d2c;
-    box-shadow: 0 10px 30px rgba(0,0,0,.35);
-    background: linear-gradient(180deg, #87ceeb 55%, #6abf4b 55%);
-    display: flex; align-items: flex-end; justify-content: center;
-    gap: 10px; padding-bottom: 12px; font-size: 96px;
-    border-radius: 6px;
-  }
-
-  /* الكرسي الوردي */
-  .sofa {
-    position: absolute; bottom: 170px; left: 50%; transform: translateX(-50%);
-    width: 900px; height: 860px;
-    background: radial-gradient(circle at 50% 30%, #ffb6c9, #ff8fab 70%, #e86f91);
-    border-radius: 120px 120px 40px 40px;
-    box-shadow: inset 0 0 60px rgba(255,255,255,.4), 0 20px 50px rgba(0,0,0,.25);
-  }
-
-  /* البقرة */
-  .cow {
-    position: absolute; bottom: 430px; left: 50%;
-    transform: translateX(-50%);
-    font-size: 360px; z-index: 5;
-    filter: drop-shadow(0 20px 25px rgba(0,0,0,.3));
-    user-select: none;
-    transition: transform .15s ease;
-  }
-  .cow.hit    { animation: shake .4s; }
-  .cow.banana { animation: bounce .6s; }
-  .cow.pepper { animation: spicy .35s 4; }
-  .cow.crown  { animation: crown .8s; }
-  .cow.wipe   { animation: gentle 1.2s ease-in-out; }
-
-  @keyframes shake {
-    0%,100% { transform: translateX(-50%) rotate(0); }
-    25%     { transform: translateX(calc(-50% - 40px)) rotate(-8deg); }
-    75%     { transform: translateX(calc(-50% + 40px)) rotate(8deg); }
-  }
-  @keyframes bounce {
-    0%,100% { transform: translateX(-50%) translateY(0); }
-    50%     { transform: translateX(-50%) translateY(-90px) scale(1.05); }
-  }
-  @keyframes spicy {
-    0%,100% { transform: translateX(-50%) rotate(0); filter: drop-shadow(0 20px 25px rgba(0,0,0,.3)); }
-    50%     { transform: translateX(-50%) rotate(5deg); filter: hue-rotate(-40deg) saturate(2.5) drop-shadow(0 0 30px #ff3b3b); }
-  }
-  @keyframes crown {
-    0%,100% { transform: translateX(-50%) scale(1); }
-    50%     { transform: translateX(-50%) scale(1.15); filter: drop-shadow(0 0 40px gold); }
-  }
-  @keyframes gentle {
-    0%,100% { transform: translateX(-50%) rotate(0); }
-    50%     { transform: translateX(-50%) rotate(6deg) scale(1.05); }
-  }
-
-  /* قائمة الهدايا يسار */
-  .gift-menu {
-    position: absolute; left: 28px; top: 230px; z-index: 10;
-    display: flex; flex-direction: column; gap: 16px;
-  }
-  .gift-item {
-    background: rgba(0,0,0,.45); color: #fff;
-    padding: 12px 18px; border-radius: 30px;
-    font-size: 30px; font-weight: 900;
-    backdrop-filter: blur(5px);
-    display: flex; align-items: center; gap: 12px;
-  }
-
-  /* تنبيهات الهدايا يمين */
-  .alerts {
-    position: absolute; bottom: 240px; right: 28px; z-index: 20;
-    display: flex; flex-direction: column-reverse; gap: 12px;
-    width: 520px;
-  }
-  .alert {
-    background: rgba(0,0,0,.7); color: #fff;
-    padding: 16px 24px; border-radius: 40px;
-    font-size: 32px; font-weight: 900;
-    border: 3px solid #ff4d8d;
-    animation: slideIn .3s ease;
-  }
-  @keyframes slideIn {
-    from { opacity: 0; transform: translateX(60px); }
-    to   { opacity: 1; transform: translateX(0); }
-  }
-
-  /* التعليقات */
-  .comments {
-    position: absolute; bottom: 40px; right: 28px; z-index: 20;
-    width: 660px; display: flex; flex-direction: column-reverse; gap: 8px;
-  }
-  .comment {
-    background: rgba(0,0,0,.55); color: #fff;
-    padding: 10px 20px; border-radius: 25px; font-size: 28px;
-  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;background:transparent;overflow:hidden}
+  .stage{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+  .cow{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 10px 30px rgba(0,0,0,.7));transition:transform .25s}
+  .cow.bounce{animation:b .5s ease}
+  @keyframes b{0%,100%{transform:scale(1)}40%{transform:scale(1.14) rotate(-3deg)}70%{transform:scale(.94) rotate(2deg)}}
+  .toast{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.85);border:1px solid #ffd700;color:#ffd700;padding:8px 18px;border-radius:16px;font-weight:800;font-size:16px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:10;white-space:nowrap;font-family:Tahoma,sans-serif}
+  .toast.show{opacity:1}
 </style>
 </head>
 <body>
-
-  <div class="gift-menu">
-    <div class="gift-item">🌹 اضربها</div>
-    <div class="gift-item">🍌 اكلها موزة</div>
-    <div class="gift-item">🌶️ اكلها فلفل</div>
-    <div class="gift-item">👑 البسها تاج</div>
-    <div class="gift-item">💧 امسح دموعها</div>
-    <div class="gift-item">💖 لحظة الحنانة</div>
-  </div>
-
-  <div class="painting">🐄 🐄 🐄</div>
-  <div class="sofa"></div>
-  <div id="cow" class="cow">🐮</div>
-
-  <div id="alerts" class="alerts"></div>
-  <div id="comments" class="comments"></div>
-
+<div class="stage">
+  <div class="toast" id="toast">🎁</div>
+  <img class="cow" id="cow" src="assets/cow-eat.gif" alt="Cow">
+</div>
 <script>
-  const cow = document.getElementById('cow');
-  const alerts = document.getElementById('alerts');
-  const comments = document.getElementById('comments');
-
-  const LABELS = {
-    hit:    (u) => `🌹 ${u} ضربها!`,
-    banana: (u) => `🍌 ${u} أكلها موزة!`,
-    pepper: (u) => `🌶️ ${u} أكلها فلفل!`,
-    crown:  (u) => `👑 ${u} لبّسها تاج!`,
-    wipe:   (u) => `💧 ${u} مسح دموعها!`,
-    generic:(u, g) => `🎁 ${u} أرسل ${g}`
+const MAP={eat:'assets/cow-eat.gif',hit:'assets/cow-hit.gif',offer:'assets/cow-offer.gif',cry:'assets/cow-cry.gif',donut:'assets/cow-donut.gif'};
+const cow=document.getElementById('cow'),toast=document.getElementById('toast');
+let timer=null;
+function play(action,gift,user){
+  const src=MAP[action]||MAP.eat;
+  if(src!==cow.getAttribute('src')) cow.src=src;
+  cow.classList.remove('bounce'); void cow.offsetWidth; cow.classList.add('bounce');
+  toast.textContent=`🎁 ${user} أرسل ${gift}`;
+  toast.classList.add('show'); clearTimeout(timer); timer=setTimeout(()=>toast.classList.remove('show'),2200);
+}
+const WS_URL=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';
+let ws=null;
+function connect(){
+  ws=new WebSocket(WS_URL);
+  ws.onclose=()=>setTimeout(connect,3000);
+  ws.onmessage=(ev)=>{
+    try{
+      const d=JSON.parse(ev.data);
+      if(d.type==='gift') play(d.action,d.gift,d.user);
+    }catch(e){}
   };
-
-  function playAction(action) {
-    cow.className = 'cow';
-    void cow.offsetWidth; // reset animation
-    cow.classList.add(action === 'generic' ? 'bounce' : action);
-    setTimeout(() => { cow.className = 'cow'; }, 1400);
-  }
-
-  function addAlert(text) {
-    const div = document.createElement('div');
-    div.className = 'alert';
-    div.textContent = text;
-    alerts.appendChild(div);
-    setTimeout(() => div.remove(), 5000);
-  }
-
-  function addComment(user, text) {
-    const div = document.createElement('div');
-    div.className = 'comment';
-    div.textContent = `${user}: ${text}`;
-    comments.appendChild(div);
-    while (comments.children.length > 6) comments.firstChild.remove();
-  }
-
-  const WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
-  let ws;
-
-  function connect() {
-    ws = new WebSocket(WS_URL);
-
-    ws.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-
-      if (data.type === 'gift') {
-        const fn = LABELS[data.action] || LABELS.generic;
-        addAlert(fn(data.user, data.gift));
-        playAction(data.action || 'generic');
-      }
-
-      if (data.type === 'comment') {
-        addComment(data.user, data.text);
-      }
-    };
-
-    ws.onclose = () => setTimeout(connect, 2000);
-    ws.onerror = () => ws.close();
-  }
-
-  connect();
+}
+connect();
 </script>
 </body>
 </html>
