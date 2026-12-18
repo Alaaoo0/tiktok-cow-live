@@ -3,6 +3,7 @@ import time
 import threading
 import asyncio
 from pathlib import Path
+from collections import deque
 
 import uvicorn
 from fastapi import FastAPI, Request
@@ -28,7 +29,9 @@ if API_KEY:
     os.environ.setdefault("EULER_API_KEY", API_KEY)
 
 state_lock = threading.Lock()
-events_queue = []
+events_queue = []              # توافق قديم مع overlay
+event_log = deque(maxlen=300)  # ✅ سجل للأحداث لكل العملاء (بنظام تسلسل)
+event_seq = 0
 leaderboard = {}
 connected = False
 current_username = ACTIVE_USERNAME
@@ -36,7 +39,6 @@ client = None
 client_loop = None
 client_generation = 0
 
-# ✅ متابعة الكومبو لكل (مستخدم + هدية) لمنع الحساب المزدوج
 gift_streaks = {}
 STREAK_GAP_SEC = 8.0
 FINAL_DEDUPE_SEC = 1.5
@@ -59,7 +61,6 @@ def decide_action(gift_name: str, single_diamonds: int = 1, total_diamonds: int 
     if any(k in name for k in ["heart", "ice", "قلب", "قلوب", "آيس", "ايس", "كريم", "حب"]):
         return "cry"
 
-    # الهدايا الغالية فقط: تاج / مجرة / أي هدية فردية >= 500
     if any(k in name for k in ["crown", "galaxy", "diamond", "planet", "star", "تاج", "مجرة", "الماس", "ألماس", "كوكب", "نجمة"]):
         return "offer"
     if single_diamonds >= 500:
@@ -72,11 +73,15 @@ def decide_action(gift_name: str, single_diamonds: int = 1, total_diamonds: int 
 
 
 def push_event(data: dict):
+    global event_seq
     with state_lock:
-        data["id"] = f"{time.time_ns()}-{len(events_queue)}"
+        event_seq += 1
+        data["id"] = str(event_seq)
+        data["seq"] = event_seq
         events_queue.append(data)
         if len(events_queue) > 100:
             del events_queue[:-100]
+        event_log.append(data)
 
 
 def update_leaderboard(user_name: str, avatar: str, diamonds: int):
@@ -111,6 +116,7 @@ def handle_gift_with_streak(user_key: str, nickname: str, avatar: str, gift_id,
                             repeat_count: int, repeat_end: bool):
     now = time.time()
     key = (user_key, str(gift_id), gift_name.lower())
+    to_award = 0
 
     with state_lock:
         st = gift_streaks.get(key)
@@ -131,18 +137,25 @@ def handle_gift_with_streak(user_key: str, nickname: str, avatar: str, gift_id,
             st["max_seen"] = repeat_count
 
         if repeat_end:
+            # ✅ تجاهل حزمة نهائية مكررة خلال مهلة قصيرة
             if (now - st["last_end_time"]) < FINAL_DEDUPE_SEC and repeat_count <= st["last_end_count"]:
                 st["ended"] = True
                 return
+
+            # ✅ جلسة جديدة: العدد رجع أصغر/يساوي المحتسب بعد ما انتهى وقت الدمج
+            if st["last_end_time"] > 0 and (now - st["last_end_time"]) >= FINAL_DEDUPE_SEC and repeat_count <= st["awarded"]:
+                st["awarded"] = 0
+                st["max_seen"] = repeat_count
 
             delta_count = max(0, repeat_count - st["awarded"])
             st["ended"] = True
             st["last_end_time"] = now
             st["last_end_count"] = repeat_count
 
-            if st.get("flush_handle"):
+            fh = st.get("flush_handle")
+            if fh is not None:
                 try:
-                    st["flush_handle"].cancel()
+                    fh.cancel()
                 except Exception:
                     pass
                 st["flush_handle"] = None
@@ -153,13 +166,13 @@ def handle_gift_with_streak(user_key: str, nickname: str, avatar: str, gift_id,
             to_award = delta_count
         else:
             st["ended"] = False
-            if st.get("flush_handle"):
+            fh = st.get("flush_handle")
+            if fh is not None:
                 try:
-                    st["flush_handle"].cancel()
+                    fh.cancel()
                 except Exception:
                     pass
-
-            loop = asyncio.get_running_loop()
+                st["flush_handle"] = None
 
             def _flush():
                 with state_lock:
@@ -176,10 +189,10 @@ def handle_gift_with_streak(user_key: str, nickname: str, avatar: str, gift_id,
                     cur["flush_handle"] = None
                 award_gift(user_key, nickname, avatar, gift_id, gift_name, single_diamonds, delta)
 
-            try:
-                st["flush_handle"] = loop.call_later(FLUSH_DELAY_SEC, _flush)
-            except Exception:
-                pass
+            t = threading.Timer(FLUSH_DELAY_SEC, _flush)
+            t.daemon = True
+            t.start()
+            st["flush_handle"] = t
             return
 
     award_gift(user_key, nickname, avatar, gift_id, gift_name, single_diamonds, to_award)
@@ -213,7 +226,6 @@ def start_tiktok_client(username: str, generation: int = None):
             generation = client_generation
 
     try:
-        from TikTokLive import TikTokLiveClient
         from TikTokLive.events import ConnectEvent, DisconnectEvent, GiftEvent, CommentEvent
     except Exception as e:
         print("TikTokLive import error:", e)
@@ -414,18 +426,26 @@ async def api_assets():
 
 
 @app.get("/api/poll")
-async def api_poll():
-    global events_queue
+async def api_poll(since: str = None):
     with state_lock:
-        events = list(events_queue)
-        events_queue.clear()
+        if since is None:
+            # توافق قديم: نسحب ونمسح (overlay القديم فقط)
+            events = list(events_queue)
+            events_queue.clear()
+        else:
+            try:
+                s = int(since)
+            except Exception:
+                s = 0
+            events = [e for e in event_log if e.get("seq", 0) > s]
+        latest = event_seq
         top = sorted(leaderboard.values(), key=lambda x: x["diamonds"], reverse=True)[:5]
         status = {
             "connected": connected,
             "username": current_username,
             "leaderboard": top
         }
-    return {"events": events, "status": status}
+    return {"events": events, "latestSeq": latest, "status": status}
 
 
 @app.get("/api/config")
