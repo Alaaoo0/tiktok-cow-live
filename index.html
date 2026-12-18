@@ -8,7 +8,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100vh; height: 100dvh; overflow: hidden; background: #1a1014; color: #fff; }
 
-  /* ✅ البقرة كامل الشاشة بدون هوامش */
+  /* ✅ البقرة كامل الشاشة (cover = تملأ كل الشاشة بدون فراغات) */
   .bg-stage {
     position: fixed; inset: 0;
     background: #1a1014;
@@ -20,7 +20,7 @@
     height: 100dvh;
     max-width: 100vw;
     max-height: 100dvh;
-    object-fit: contain;
+    object-fit: cover;
     display: block;
     transition: opacity 0.15s ease;
   }
@@ -55,21 +55,11 @@
   .pill-btn.red { border-color: #ff5252; }
   .pill-btn.gold { border-color: #ffd45a; color: #ffd45a; }
 
-  /* ✅ بث نظيف: يخفي كل الواجهة ويخلي البقرة كامل الشاشة */
-  body.clean-mode .leaderboard-card,
-  body.clean-mode .legend-card,
+  /* ✅ بث نظيف: يخفي الشريط السفلي والحالة والتوست — ويُبقي قائمة الهدايا + أقوى الداعمين */
   body.clean-mode .bottom-bar,
   body.clean-mode .status-pill,
   body.clean-mode .toast-wrap {
     display: none !important;
-  }
-  body.clean-mode .bg-stage {
-    padding: 0;
-  }
-  body.clean-mode #cowImage {
-    width: 100vw;
-    height: 100dvh;
-    object-fit: contain;
   }
 
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
@@ -159,6 +149,9 @@ const preloaded = {};
 // ✅ مدة الحركة = 4 ثواني
 const ACTION_DURATION = 4000;
 
+// ✅ طابور الهدايا
+const giftQueue = [];
+
 const cowImage = document.getElementById('cowImage');
 const toastWrap = document.getElementById('toastWrap');
 const statusText = document.getElementById('statusText');
@@ -212,45 +205,49 @@ async function preloadAllGifs() {
   await Promise.all(names.map(preloadImage));
 }
 
-// ✅ حركة واحدة فقط، بدون هزة، ترجع للبكاء بعد 4 ثواني
-function setCowAction(action, durationMs = ACTION_DURATION, force = false) {
-  if (actionLocked && !force) {
-    console.log('⏸️ حركة شغالة حالياً — تجاهل:', action);
-    return false;
-  }
-
-  if (force) {
-    clearTimeout(actionResetTimer);
-    actionLocked = false;
-  }
-
+// ✅ تشغيل هدية فعلية (مع قفل 4 ثواني)
+function playGift(ev) {
+  const action = ev.action || 'eat';
   const src = assetUrl(action);
-  console.log('➡️ setCowAction:', action, '→', src);
+  console.log('➡️ playing:', action, '→', src);
 
   if (cowImage.getAttribute('src') !== src) {
     cowImage.src = src;
   }
-
   currentAction = action;
-  clearTimeout(actionResetTimer);
-
-  if (action === 'cry') {
-    actionLocked = false;
-    return true;
-  }
+  showToast(ev.user || 'مشاهد', ev.gift || 'هدية');
+  playBeep();
 
   actionLocked = true;
+  clearTimeout(actionResetTimer);
   actionResetTimer = setTimeout(() => {
-    const crySrc = assetUrl('cry');
-    console.log('↩️ رجوع للبكاء:', crySrc);
-    if (cowImage.getAttribute('src') !== crySrc) {
-      cowImage.src = crySrc;
-    }
-    currentAction = 'cry';
     actionLocked = false;
-  }, durationMs);
+    if (giftQueue.length > 0) {
+      // ✅ في هدية تانية بالطابور → شغّلها فورًا
+      processQueue();
+    } else {
+      // ✅ الطابور فاضي → رجوع للبكاء
+      const crySrc = assetUrl('cry');
+      if (cowImage.getAttribute('src') !== crySrc) {
+        cowImage.src = crySrc;
+      }
+      currentAction = 'cry';
+    }
+  }, ACTION_DURATION);
+}
 
-  return true;
+// ✅ إضافة هدية للطابور
+function enqueueGift(ev) {
+  giftQueue.push(ev);
+  processQueue();
+}
+
+// ✅ تشغيل أول هدية بالطابور إذا ما في حركة شغالة
+function processQueue() {
+  if (actionLocked) return;
+  if (giftQueue.length === 0) return;
+  const next = giftQueue.shift();
+  playGift(next);
 }
 
 function showToast(user, gift) {
@@ -306,11 +303,12 @@ function handlePollResult(data) {
     if (ev.type !== 'gift') continue;
     if (ev.id && ev.id === lastEventId) continue;
     lastEventId = ev.id;
-
-    if (setCowAction(ev.action || 'eat')) {
-      showToast(ev.user || 'مشاهد', ev.gift || 'هدية');
-      playBeep();
-    }
+    // ✅ كل هدية تدخل الطابور
+    enqueueGift({
+      action: ev.action || 'eat',
+      user: ev.user || 'مشاهد',
+      gift: ev.gift || 'هدية'
+    });
   }
 }
 
@@ -355,11 +353,9 @@ function toggleClean() {
 }
 
 // ✅ ضغطتين على الشاشة (دبل تاب / دبل كليك) لتشغيل أو إيقاف بث نظيف
-let lastTapTime = 0;
 let lastTouchEnd = 0;
 
 function handleDoubleTap(target) {
-  // تجاهل الضغط لو كان على زر أو نافذة إعدادات
   if (target.closest('button, .modal, .pill-btn')) return;
   toggleClean();
 }
@@ -395,11 +391,12 @@ function saveUser() {
     }).catch(() => alert('خطأ في الاتصال بالسيرفر'));
 }
 
+// ✅ تجربة (force: تلغي الطابور الحالي وتشغّل فورًا)
 window.simulateGift = function(action = 'offer', user = 'تجربة', gift = 'Galaxy') {
-  if (setCowAction(action, ACTION_DURATION, true)) {
-    showToast(user, gift);
-    playBeep();
-  }
+  clearTimeout(actionResetTimer);
+  actionLocked = false;
+  giftQueue.length = 0;
+  playGift({ action, user, gift });
 };
 
 const _testParams = new URLSearchParams(location.search);
