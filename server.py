@@ -90,7 +90,6 @@ def update_leaderboard(user_name: str, avatar: str, diamonds: int):
 
 def award_gift(user_key: str, nickname: str, avatar: str, gift_id, gift_name: str,
                single_diamonds: int, repeat_count: int):
-    """إضافة النقاط وبث حدث واحد فقط للهدية/الكومبو."""
     total_diamonds = max(1, single_diamonds * max(1, repeat_count))
     action = decide_action(gift_name, single_diamonds, total_diamonds)
 
@@ -131,9 +130,7 @@ def handle_gift_with_streak(user_key: str, nickname: str, avatar: str, gift_id,
         if repeat_count > st["max_seen"]:
             st["max_seen"] = repeat_count
 
-        # تحديث نهائي (أو بدون علم نهاية)
         if repeat_end:
-            # تجاهل تكرار نفس الباقة النهائية
             if (now - st["last_end_time"]) < FINAL_DEDUPE_SEC and repeat_count <= st["last_end_count"]:
                 st["ended"] = True
                 return
@@ -155,7 +152,6 @@ def handle_gift_with_streak(user_key: str, nickname: str, avatar: str, gift_id,
             st["awarded"] += delta_count
             to_award = delta_count
         else:
-            # كومبو شغال — لا نحسب الآن، ننتظر النهاية أو التايمر الاحتياطي
             st["ended"] = False
             if st.get("flush_handle"):
                 try:
@@ -186,7 +182,6 @@ def handle_gift_with_streak(user_key: str, nickname: str, avatar: str, gift_id,
                 pass
             return
 
-    # ✅ ننفذ الإضافة خارج القفل
     award_gift(user_key, nickname, avatar, gift_id, gift_name, single_diamonds, to_award)
 
 
@@ -218,6 +213,7 @@ def start_tiktok_client(username: str, generation: int = None):
             generation = client_generation
 
     try:
+        from TikTokLive import TikTokLiveClient
         from TikTokLive.events import ConnectEvent, DisconnectEvent, GiftEvent, CommentEvent
     except Exception as e:
         print("TikTokLive import error:", e)
@@ -481,6 +477,7 @@ async def api_health():
 
 @app.on_event("startup")
 async def _startup():
+    global client_generation
     with state_lock:
         gen = client_generation + 1
         client_generation = gen
