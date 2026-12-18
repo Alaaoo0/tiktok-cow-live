@@ -231,7 +231,7 @@
 
   <div class="legend-item">
     <div class="legend-text">
-      <b>فلفل / تاج / هدية كبيرة</b>
+      <b>تاج / مجرة / هدية غالية</b>
       <span>وضع أسطوري</span>
     </div>
     <img class="legend-thumb" id="thumbOffer" src="assets/cow-offer.gif" alt="">
@@ -473,6 +473,21 @@ function saveUser() {
       alert(res.error || 'خطأ');
     }
   }).catch(() => alert('خطأ في الاتصال بالسيرفر'));
+}
+
+// ✅ تجربة سريعة من الرابط: ?test=offer أو ?test=donut أو ?test=hit أو ?test=eat أو ?test=cry
+window.simulateGift = function(action = 'offer', user = 'تجربة', gift = 'Galaxy') {
+  showToast(user, gift);
+  playBeep();
+  setCowAction(action);
+};
+
+const _testParams = new URLSearchParams(location.search);
+const _testAction = _testParams.get('test');
+if (_testAction) {
+  setTimeout(() => {
+    window.simulateGift(_testAction, 'تجربة', 'هدية تجريبية');
+  }, 900);
 }
 
 loadAssets().then(() => pollLoop());
