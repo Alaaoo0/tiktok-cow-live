@@ -23,38 +23,37 @@
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #ffca28; }
   .dot.online { background: #00e676; box-shadow: 0 0 8px #00e676; }
 
-  /* ✅ قائمة الهدايا — بسيطة: رموز + كلمة */
+  /* ✅ قائمة الهدايا — شفافة + رموز كبيرة */
   .legend-card {
     position: fixed; top: 140px; left: 10px;
-    width: min(200px, 44vw);
-    background: linear-gradient(160deg, rgba(64,24,44,0.90), rgba(24,12,20,0.90));
-    border: 1.5px solid rgba(255,210,80,0.55);
+    width: min(210px, 46vw);
+    background: rgba(20, 10, 16, 0.38);
+    border: 1.5px solid rgba(255,210,80,0.45);
     border-radius: 16px;
     padding: 8px 8px 6px;
-    backdrop-filter: blur(8px);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     z-index: 20;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.35);
   }
   .legend-title { text-align: center; color: #ffd45a; font-weight: 900; font-size: 12px; margin-bottom: 6px; }
   .legend-item {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    background: rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(255,255,255,0.05);
     border: 1px solid rgba(255,255,255,0.10);
     border-radius: 11px;
-    padding: 5px 8px;
+    padding: 6px 9px;
     margin-bottom: 4px;
-    font-size: 11px;
-    font-weight: 800;
   }
-  .legend-item .g-emoji { font-size: 14px; letter-spacing: 1px; white-space: nowrap; }
-  .legend-item .g-word { color: #ffd0dd; font-size: 10.5px; font-weight: 800; white-space: nowrap; }
+  .legend-item .g-emoji { font-size: 20px; line-height: 1; letter-spacing: 2px; white-space: nowrap; }
+  .legend-item .g-word { color: #fff; font-size: 12.5px; font-weight: 900; white-space: nowrap; }
   .legend-rule {
     margin-top: 2px; padding: 5px 7px;
     border-radius: 11px;
-    background: linear-gradient(90deg, rgba(255,200,60,0.20), rgba(255,120,160,0.16));
+    background: rgba(255,200,60,0.16);
     border: 1px dashed rgba(255,215,90,0.55);
     text-align: center;
-    font-size: 9px; font-weight: 800; color: #ffe9a8;
+    font-size: 9.5px; font-weight: 800; color: #ffe9a8;
   }
   .legend-rule b { color: #ffd45a; }
 
@@ -106,27 +105,27 @@
 
   <div class="legend-item">
     <span class="g-emoji">❤️ 🍦</span>
-    <span class="g-word">بكاء 😢</span>
+    <span class="g-word">بكاء</span>
   </div>
 
   <div class="legend-item">
     <span class="g-emoji">🍩</span>
-    <span class="g-word">دونات 😋</span>
+    <span class="g-word">دونات</span>
   </div>
 
   <div class="legend-item">
     <span class="g-emoji">🌹 🍌 🍀</span>
-    <span class="g-word">أكل 😍</span>
+    <span class="g-word">أكل</span>
   </div>
 
   <div class="legend-item">
     <span class="g-emoji">👊 🎵</span>
-    <span class="g-word">ضربة 😣</span>
+    <span class="g-word">ضربة</span>
   </div>
 
   <div class="legend-item">
     <span class="g-emoji">👑 🌌</span>
-    <span class="g-word">أسطوري 🔥</span>
+    <span class="g-word">أسطوري</span>
   </div>
 
   <div class="legend-rule">
