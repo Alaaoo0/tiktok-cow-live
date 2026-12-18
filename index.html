@@ -8,22 +8,18 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100vh; height: 100dvh; overflow: hidden; background: #1a1014; color: #fff; }
 
-  /* ✅ البقرة كامل الشاشة (cover = تملأ كل الشاشة بدون فراغات) */
+  /* ✅ البقرة كامل الشاشة */
   .bg-stage {
     position: fixed; inset: 0;
     background: #1a1014;
-    display: flex; align-items: center; justify-content: center;
-    padding: 0;
+    overflow: hidden;
   }
-  #cowImage {
-    width: 100vw;
-    height: 100dvh;
-    max-width: 100vw;
-    max-height: 100dvh;
-    object-fit: cover;
+  #cowImage, #cowCanvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
     display: block;
-    transition: opacity 0.15s ease;
   }
+  #cowImage { object-fit: cover; }
 
   .leaderboard-card { position: fixed; top: 10px; right: 10px; width: min(210px, 38vw); background: rgba(18, 14, 22, 0.78); border: 1.5px solid rgba(255, 210, 80, 0.45); border-radius: 14px; padding: 7px 9px; backdrop-filter: blur(6px); z-index: 20; }
   .leaderboard-title { color: #ffd45a; font-weight: 900; font-size: 12px; text-align: right; margin-bottom: 5px; }
@@ -75,6 +71,7 @@
 
 <div class="bg-stage" id="bgStage">
   <img id="cowImage" src="assets/cow-cry.gif" alt="Cow">
+  <canvas id="cowCanvas" style="display:none"></canvas>
 </div>
 
 <div class="leaderboard-card">
@@ -122,6 +119,7 @@
 
 <div class="bottom-bar">
   <button class="pill-btn active" id="soundBtn" onclick="toggleSound()">🔊 الصوت شغال</button>
+  <button class="pill-btn" id="speedBtn" onclick="cycleSpeed()">🐢 2.5x</button>
   <button class="pill-btn gold" id="userBtn" onclick="openSettings()">🔗 @nova_scrolls</button>
   <button class="pill-btn" onclick="toggleClean()">⛶ بث نظيف</button>
 </div>
@@ -152,7 +150,15 @@ const ACTION_DURATION = 4000;
 // ✅ طابور الهدايا
 const giftQueue = [];
 
+// ✅ بطء حركة الـ GIF (2.5 = أبطأ 2.5 مرة)
+let GIF_SLOWDOWN = 2.5;
+const SPEED_STEPS = [1.5, 2, 2.5, 3, 4];
+
 const cowImage = document.getElementById('cowImage');
+const cowCanvas = document.getElementById('cowCanvas');
+const ctx = cowCanvas.getContext('2d');
+let CANVAS_GIF_OK = (typeof window.ImageDecoder !== 'undefined') && !!ctx;
+
 const toastWrap = document.getElementById('toastWrap');
 const statusText = document.getElementById('statusText');
 const statusDot = document.getElementById('statusDot');
@@ -162,6 +168,125 @@ const userBtn = document.getElementById('userBtn');
 cowImage.addEventListener('error', () => console.error('❌ IMG ERROR:', cowImage.src));
 cowImage.addEventListener('load', () => console.log('✅ IMG LOADED:', cowImage.src));
 
+/* ==================== GIF → Canvas (بطء الحركة) ==================== */
+const gifBuffers = new Map();
+let playbackToken = 0;
+let currentLoopTimer = null;
+let activeDecoder = null;
+
+function resizeCanvas() {
+  if (!cowCanvas) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cowCanvas.width = Math.round(window.innerWidth * dpr);
+  cowCanvas.height = Math.round(window.innerHeight * dpr);
+}
+
+function drawCover(source) {
+  const cw = cowCanvas.width, ch = cowCanvas.height;
+  const iw = source.displayWidth || source.videoWidth || source.width;
+  const ih = source.displayHeight || source.videoHeight || source.height;
+  if (!iw || !ih) return;
+  const scale = Math.max(cw / iw, ch / ih);
+  const dw = iw * scale, dh = ih * scale;
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.drawImage(source, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+}
+
+function stopCanvasPlayback() {
+  playbackToken++;
+  clearTimeout(currentLoopTimer);
+  currentLoopTimer = null;
+  if (activeDecoder) {
+    try { activeDecoder.close(); } catch (e) {}
+    activeDecoder = null;
+  }
+}
+
+function fallbackToImg(src) {
+  CANVAS_GIF_OK = false;
+  stopCanvasPlayback();
+  cowCanvas.style.display = 'none';
+  cowImage.style.display = 'block';
+  if (cowImage.getAttribute('src') !== src) cowImage.src = src;
+}
+
+async function getGifBuffer(url) {
+  if (gifBuffers.has(url)) return gifBuffers.get(url);
+  const res = await fetch(url, { cache: 'force-cache' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const buf = await res.arrayBuffer();
+  gifBuffers.set(url, buf);
+  return buf;
+}
+
+async function runCanvasGif(url, token) {
+  try {
+    const buf = await getGifBuffer(url);
+    if (token !== playbackToken) return;
+
+    const decoder = new ImageDecoder({ data: buf, type: 'image/gif' });
+    activeDecoder = decoder;
+    await decoder.tracks.ready;
+    if (token !== playbackToken) { try { decoder.close(); } catch (e) {} return; }
+
+    const track = decoder.tracks.selectedTrack;
+    const frameCount = (track && track.frameCount) ? track.frameCount : 1;
+    let i = 0;
+
+    const drawFrame = async () => {
+      if (token !== playbackToken) return;
+      let result;
+      try {
+        result = await decoder.decode({ frameIndex: i });
+      } catch (e) {
+        if (token !== playbackToken) return;
+        console.error('❌ decode failed:', url, e);
+        fallbackToImg(url);
+        return;
+      }
+      if (token !== playbackToken) {
+        try { result.image.close(); } catch (e) {}
+        return;
+      }
+      const frame = result.image;
+      drawCover(frame);
+      const durUs = frame.duration || 100000; // ميكروثانية
+      try { frame.close(); } catch (e) {}
+      const delayMs = Math.max(20, (durUs / 1000) * GIF_SLOWDOWN);
+      i = (i + 1) % frameCount;
+      currentLoopTimer = setTimeout(drawFrame, delayMs);
+    };
+
+    drawFrame();
+  } catch (e) {
+    if (token !== playbackToken) return;
+    console.error('❌ canvas gif failed:', url, e);
+    fallbackToImg(url);
+  }
+}
+
+function showAction(src) {
+  stopCanvasPlayback();
+  if (CANVAS_GIF_OK) {
+    cowImage.style.display = 'none';
+    cowCanvas.style.display = 'block';
+    runCanvasGif(src, playbackToken);
+  } else {
+    cowCanvas.style.display = 'none';
+    cowImage.style.display = 'block';
+    if (cowImage.getAttribute('src') !== src) cowImage.src = src;
+  }
+}
+
+function cycleSpeed() {
+  const idx = SPEED_STEPS.indexOf(GIF_SLOWDOWN);
+  GIF_SLOWDOWN = SPEED_STEPS[(idx + 1) % SPEED_STEPS.length];
+  const btn = document.getElementById('speedBtn');
+  if (btn) btn.textContent = `🐢 ${GIF_SLOWDOWN}x`;
+  console.log('🐢 السرعة:', GIF_SLOWDOWN + 'x');
+}
+
+/* ==================== Assets ==================== */
 function findFileForAction(action) {
     if (availableAssets && availableAssets.length > 0) {
         const lower = availableAssets.map(f => f.toLowerCase());
@@ -202,18 +327,22 @@ async function preloadAllGifs() {
   const names = availableAssets.length ? availableAssets : [
     'cow-cry.gif','cow-eat.gif','cow-donut.gif','cow-hit.gif','cow-offer.gif'
   ];
-  await Promise.all(names.map(preloadImage));
+  await Promise.all(names.map(async (name) => {
+    preloadImage(name);
+    if (CANVAS_GIF_OK) {
+      try { await getGifBuffer('assets/' + name); }
+      catch (e) { console.error('❌ buffer preload failed:', name, e); }
+    }
+  }));
 }
 
-// ✅ تشغيل هدية فعلية (مع قفل 4 ثواني)
+/* ==================== Queue & Playback ==================== */
 function playGift(ev) {
   const action = ev.action || 'eat';
   const src = assetUrl(action);
   console.log('➡️ playing:', action, '→', src);
 
-  if (cowImage.getAttribute('src') !== src) {
-    cowImage.src = src;
-  }
+  showAction(src);
   currentAction = action;
   showToast(ev.user || 'مشاهد', ev.gift || 'هدية');
   playBeep();
@@ -223,26 +352,19 @@ function playGift(ev) {
   actionResetTimer = setTimeout(() => {
     actionLocked = false;
     if (giftQueue.length > 0) {
-      // ✅ في هدية تانية بالطابور → شغّلها فورًا
       processQueue();
     } else {
-      // ✅ الطابور فاضي → رجوع للبكاء
-      const crySrc = assetUrl('cry');
-      if (cowImage.getAttribute('src') !== crySrc) {
-        cowImage.src = crySrc;
-      }
+      showAction(assetUrl('cry'));
       currentAction = 'cry';
     }
   }, ACTION_DURATION);
 }
 
-// ✅ إضافة هدية للطابور
 function enqueueGift(ev) {
   giftQueue.push(ev);
   processQueue();
 }
 
-// ✅ تشغيل أول هدية بالطابور إذا ما في حركة شغالة
 function processQueue() {
   if (actionLocked) return;
   if (giftQueue.length === 0) return;
@@ -262,16 +384,16 @@ function showToast(user, gift) {
 function playBeep() {
   if (!soundOn) return;
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    const actx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
     osc.type = 'sine';
     osc.frequency.value = 660;
     gain.gain.value = 0.08;
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(actx.destination);
     osc.start();
-    osc.stop(ctx.currentTime + 0.16);
+    osc.stop(actx.currentTime + 0.16);
   } catch (e) {}
 }
 
@@ -303,7 +425,6 @@ function handlePollResult(data) {
     if (ev.type !== 'gift') continue;
     if (ev.id && ev.id === lastEventId) continue;
     lastEventId = ev.id;
-    // ✅ كل هدية تدخل الطابور
     enqueueGift({
       action: ev.action || 'eat',
       user: ev.user || 'مشاهد',
@@ -333,7 +454,7 @@ async function loadAssets() {
   setThumb('thumbEat', 'eat');
   setThumb('thumbHit', 'hit');
   setThumb('thumbOffer', 'offer');
-  cowImage.src = assetUrl('cry');
+  showAction(assetUrl('cry'));
 }
 
 function setThumb(id, action) {
@@ -404,6 +525,10 @@ const _testAction = _testParams.get('test');
 if (_testAction) {
   setTimeout(() => window.simulateGift(_testAction, 'تجربة', 'هدية تجريبية'), 1200);
 }
+
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 150));
+resizeCanvas();
 
 loadAssets().then(() => pollLoop());
 </script>
