@@ -8,19 +8,8 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100vh; height: 100dvh; overflow: hidden; background: #1a1014; color: #fff; }
 
-  /* ✅ البقرة كامل الشاشة */
-  .bg-stage {
-    position: fixed; inset: 0;
-    background: #1a1014;
-    overflow: hidden;
-  }
-  #cowImage {
-    position: absolute; inset: 0;
-    width: 100%; height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: opacity 0.15s ease;
-  }
+  .bg-stage { position: fixed; inset: 0; background: #1a1014; overflow: hidden; }
+  #cowImage { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity 0.15s ease; }
 
   .leaderboard-card { position: fixed; top: 10px; right: 10px; width: min(210px, 38vw); background: rgba(18, 14, 22, 0.78); border: 1.5px solid rgba(255, 210, 80, 0.45); border-radius: 14px; padding: 7px 9px; backdrop-filter: blur(6px); z-index: 20; }
   .leaderboard-title { color: #ffd45a; font-weight: 900; font-size: 12px; text-align: right; margin-bottom: 5px; }
@@ -34,7 +23,6 @@
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #ffca28; }
   .dot.online { background: #00e676; box-shadow: 0 0 8px #00e676; }
 
-  /* ✅ قائمة الهدايا بدون صور مصغرة */
   .legend-card { position: fixed; top: 150px; left: 10px; width: min(200px, 44vw); background: rgba(42, 20, 30, 0.78); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; padding: 7px 7px 4px; backdrop-filter: blur(6px); z-index: 20; }
   .legend-title { text-align: center; color: #ffb4c8; font-weight: 900; font-size: 11px; margin-bottom: 6px; }
   .legend-item { display: flex; align-items: center; background: rgba(80, 35, 55, 0.55); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 10px; padding: 4px 8px; margin-bottom: 4px; }
@@ -52,7 +40,6 @@
   .pill-btn.red { border-color: #ff5252; }
   .pill-btn.gold { border-color: #ffd45a; color: #ffd45a; }
 
-  /* ✅ بث نظيف: يخفي الشريط السفلي والحالة والتوست — ويُبقي قائمة الهدايا + أقوى الداعمين */
   body.clean-mode .bottom-bar,
   body.clean-mode .status-pill,
   body.clean-mode .toast-wrap {
@@ -197,7 +184,6 @@ async function preloadAllGifs() {
   await Promise.all(names.map(preloadImage));
 }
 
-// ✅ تبديل الصورة بالسرعة الطبيعية
 function showAction(src) {
   if (cowImage.getAttribute('src') !== src) {
     cowImage.src = src;
@@ -228,7 +214,27 @@ function playGift(ev) {
   }, ACTION_DURATION);
 }
 
+// ✅ الدمج: نفس الحركة ما تتكرر — تنضاف للي شغال حالياً أو الموجود بالطابور
 function enqueueGift(ev) {
+  const action = ev.action || 'eat';
+
+  if (action !== 'cry') {
+    // نفس الحركة شغالة حالياً → ما نعيد الأنيميشن، بس نحدّث التوست + الصوت
+    if (actionLocked && currentAction === action) {
+      showToast(ev.user || 'مشاهد', ev.gift || 'هدية');
+      playBeep();
+      return;
+    }
+    // نفس الحركة موجودة بالطابور → ندمج بدون إضافة عنصر جديد
+    const existing = giftQueue.find(q => (q.action || 'eat') === action);
+    if (existing) {
+      existing.mergedCount = (existing.mergedCount || 1) + 1;
+      existing.user = ev.user || existing.user;
+      existing.gift = ev.gift || existing.gift;
+      return;
+    }
+  }
+
   giftQueue.push(ev);
   processQueue();
 }
@@ -331,7 +337,6 @@ function toggleClean() {
   document.body.classList.toggle('clean-mode');
 }
 
-// ✅ ضغطتين على الشاشة (دبل تاب / دبل كليك) لتشغيل أو إيقاف بث نظيف
 let lastTouchEnd = 0;
 
 function handleDoubleTap(target) {
@@ -370,7 +375,6 @@ function saveUser() {
     }).catch(() => alert('خطأ في الاتصال بالسيرفر'));
 }
 
-// ✅ تجربة (تلغي الطابور الحالي وتشغّل فورًا)
 window.simulateGift = function(action = 'offer', user = 'تجربة', gift = 'Galaxy') {
   clearTimeout(actionResetTimer);
   actionLocked = false;
