@@ -12,31 +12,33 @@ from TikTokLive.events import CommentEvent, ConnectEvent, GiftEvent
 
 load_dotenv()
 
+ACTIVE_USERNAME = os.getenv("TIKTOK_USERNAME", "").strip().lstrip("@")
+if os.path.isfile("tiktok_username.txt"):
+    try:
+        saved = open("tiktok_username.txt", "r", encoding="utf-8").read().strip().lstrip("@")
+        if saved:
+            ACTIVE_USERNAME = saved
+    except Exception:
+        pass
+
 GIFT_ACTIONS = {
     "rose": "hit",
     "tiktok": "hit",
     "finger heart": "hit",
     "banana": "eat",
     "clover": "eat",
-    "sunflower": "eat",
-    "hot pepper": "pepper",
-    "pepper": "pepper",
-    "chili": "pepper",
+    "hot pepper": "offer",
+    "pepper": "offer",
     "donut": "donut",
-    "little crown": "crown",
-    "crown": "crown",
+    "little crown": "offer",
+    "crown": "offer",
     "ice cream": "cry",
     "hand hearts": "cry",
-    "perfume": "cry",
-    "heart": "hug",
-    "love you": "hug",
-    "hugs": "hug",
-    "kisses": "hug",
-    "friendship necklace": "hug",
+    "heart": "cry",
+    "hug": "cry",
     "galaxy": "offer",
     "universe": "offer",
     "lion": "offer",
-    "sports car": "offer",
 }
 
 GIFT_DIAMONDS = {
@@ -47,17 +49,6 @@ GIFT_DIAMONDS = {
 
 clients = set()
 leaderboard = {}
-
-# اسم الحساب الحالي: من env أو من ملف محفوظ أو فاضي
-ACTIVE_USERNAME = os.getenv("TIKTOK_USERNAME", "").strip().lstrip("@")
-if os.path.isfile("tiktok_username.txt"):
-    try:
-        saved = open("tiktok_username.txt", "r", encoding="utf-8").read().strip().lstrip("@")
-        if saved:
-            ACTIVE_USERNAME = saved
-    except Exception:
-        pass
-
 live_task = None
 live_client = None
 live_state = "idle"
@@ -77,11 +68,7 @@ def update_leaderboard(user, avatar, diamonds, count=1):
 
 
 def get_top_leaderboard(limit=5):
-    return sorted(
-        leaderboard.values(),
-        key=lambda x: (x["diamonds"], x["gifts"]),
-        reverse=True
-    )[:limit]
+    return sorted(leaderboard.values(), key=lambda x: (x["diamonds"], x["gifts"]), reverse=True)[:limit]
 
 
 async def broadcast(data):
@@ -125,9 +112,7 @@ def make_client(username):
         avatar = event.user.avatar_thumb.url_list[0] if event.user.avatar_thumb else ""
         diamonds = event.gift.diamond_count or GIFT_DIAMONDS.get(name.lower(), 10)
         count = event.repeat_count or 1
-
         update_leaderboard(event.user.nickname, avatar, diamonds, count)
-
         await broadcast({
             "type": "gift",
             "user": event.user.nickname,
@@ -141,11 +126,7 @@ def make_client(username):
 
     @c.on(CommentEvent)
     async def on_comment(event: CommentEvent):
-        await broadcast({
-            "type": "comment",
-            "user": event.user.nickname,
-            "text": event.comment,
-        })
+        await broadcast({"type": "comment", "user": event.user.nickname, "text": event.comment})
 
     return c
 
@@ -169,12 +150,10 @@ async def run_live_client(c):
 
 async def switch_username(new_username: str):
     global ACTIVE_USERNAME, live_task, live_client, live_state
-
     clean = (new_username or "").strip().lstrip("@")
     if not clean:
         return {"ok": False, "error": "اكتب اسم يوزر تيك توك أول"}
 
-    # إيقاف الاتصال القديم
     if live_task:
         live_task.cancel()
         try:
@@ -202,8 +181,6 @@ async def switch_username(new_username: str):
 
     live_client = make_client(clean)
     live_task = asyncio.create_task(run_live_client(live_client))
-    print(f"[LIVE] Switched to @{clean}", flush=True)
-
     await broadcast_status()
     return {"ok": True, "username": clean, "state": live_state}
 
@@ -214,10 +191,8 @@ async def lifespan(app: FastAPI):
     if ACTIVE_USERNAME:
         live_client = make_client(ACTIVE_USERNAME)
         live_task = asyncio.create_task(run_live_client(live_client))
-        print(f"[LIVE] listening @{ACTIVE_USERNAME}", flush=True)
     else:
         live_state = "no_user"
-        print("[LIVE] TIKTOK_USERNAME not set — use UI button to link account", flush=True)
     yield
     if live_task:
         live_task.cancel()
@@ -242,12 +217,7 @@ async def index():
 
 @app.get("/health")
 async def health():
-    return {
-        "status": "ok",
-        "username": ACTIVE_USERNAME or None,
-        "state": live_state,
-        "clients": len(clients),
-    }
+    return {"status": "ok", "username": ACTIVE_USERNAME or None, "state": live_state}
 
 
 @app.get("/api/config")
@@ -258,22 +228,7 @@ async def api_config():
             files = os.listdir("assets")
         except Exception:
             files = []
-    return {
-        "username": ACTIVE_USERNAME or "",
-        "state": live_state,
-        "assets": files,
-    }
-
-
-@app.get("/api/assets")
-async def api_assets():
-    files = []
-    if os.path.isdir("assets"):
-        try:
-            files = os.listdir("assets")
-        except Exception:
-            files = []
-    return {"files": files}
+    return {"username": ACTIVE_USERNAME or "", "state": live_state, "assets": files}
 
 
 @app.post("/api/set-user")
@@ -296,15 +251,9 @@ async def websocket_endpoint(ws: WebSocket):
     await ws.accept()
     clients.add(ws)
     try:
+        await ws.send_text(json.dumps({"type": "leaderboard", "top": get_top_leaderboard()}, ensure_ascii=False))
         await ws.send_text(json.dumps({
-            "type": "leaderboard",
-            "top": get_top_leaderboard()
-        }, ensure_ascii=False))
-        await ws.send_text(json.dumps({
-            "type": "status",
-            "username": ACTIVE_USERNAME,
-            "state": live_state,
-            "connected": live_state == "connected",
+            "type": "status", "username": ACTIVE_USERNAME, "state": live_state,
         }, ensure_ascii=False))
         while True:
             await ws.receive_text()
@@ -320,15 +269,11 @@ async def test_gift(gift_name: str, user: str = "ضيف_اللايف", count: in
     diamonds = GIFT_DIAMONDS.get(gift_name.lower(), 10)
     update_leaderboard(user, "", diamonds, count)
     await broadcast({
-        "type": "gift",
-        "user": user,
-        "gift": gift_name,
-        "count": count,
-        "diamonds": diamonds * count,
-        "action": action,
+        "type": "gift", "user": user, "gift": gift_name,
+        "count": count, "diamonds": diamonds * count, "action": action,
     })
     await broadcast({"type": "leaderboard", "top": get_top_leaderboard()})
-    return {"sent": gift_name, "action": action, "user": user}
+    return {"sent": gift_name, "action": action}
 
 
 @app.get("/test/comment")
