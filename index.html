@@ -1,542 +1,181 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta http-equiv="Cache-Control" content="no-store" />
-    <title>🐮 تحدي البقرة</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&display=swap" rel="stylesheet">
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
-        html, body { width: 100vw; height: 100dvh; overflow: hidden; background: #000; position: relative; }
-        body.clean { cursor: none; }
-
-        /* الحاوية ثابتة تماماً بدون أي اهتزاز أو زوم */
-        .scene-wrap {
-            position: fixed; inset: 0; width: 100vw; height: 100dvh;
-            z-index: 1; overflow: hidden; background: #12080c;
-        }
-        #cowGif {
-            width: 100%; height: 100%;
-            object-fit: cover; object-position: center center;
-            display: block;
-        }
-
-        .overlay-vignette {
-            position: fixed; inset: 0; z-index: 2; pointer-events: none;
-            background: linear-gradient(180deg, rgba(0,0,0,.42) 0%, transparent 16%, transparent 76%, rgba(0,0,0,.52) 100%);
-        }
-
-        .status-pill {
-            position: absolute; top: 108px; right: 10px;
-            z-index: 27; padding: 4px 10px; border-radius: 14px;
-            background: rgba(0,0,0,.78); color: #fff; font-size: clamp(9px, 1.6vw, 12px);
-            font-weight: 800; border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(6px);
-            max-width: 44%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        }
-
-        /* قائمة الهدايا يسار */
-        .gift-guide {
-            position: absolute; top: 15%; left: 10px; z-index: 24; width: 44%; max-width: 270px;
-            background: linear-gradient(160deg, rgba(35,18,26,.86), rgba(15,8,12,.92));
-            backdrop-filter: blur(8px); border-radius: 16px; padding: 8px 10px;
-            border: 1px solid rgba(255,255,255,.2); box-shadow: 0 10px 25px rgba(0,0,0,.45); color: #fff;
-        }
-        .gift-guide-title {
-            font-size: clamp(10px, 1.9vw, 13px); font-weight: 900; color: #ffb3c9; text-align: center;
-            margin-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.15); padding-bottom: 4px;
-        }
-        .gift-guide-item {
-            display: flex; align-items: center; gap: 6px; padding: 5px 6px; margin-bottom: 5px;
-            border-radius: 12px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.09); cursor: pointer;
-        }
-        .gift-guide-item:last-child { margin-bottom: 0; }
-        .gift-guide-item:active { transform: scale(.97); background: rgba(255,80,130,.35); }
-        .gg-thumb {
-            width: 38px; height: 38px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
-            border: 1px solid rgba(255,255,255,.25); background: #111;
-        }
-        .gg-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-        .gg-name { font-size: clamp(10px, 1.9vw, 13px); font-weight: 900; color: #ffe28a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .gg-desc { font-size: clamp(9px, 1.5vw, 11px); color: #fff; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-        /* Leaderboard يمين */
-        .leaderboard-box {
-            position: absolute; top: 12px; right: 10px; z-index: 24; width: 42%; max-width: 260px;
-            background: linear-gradient(160deg, rgba(35,18,26,.86), rgba(15,8,12,.92));
-            backdrop-filter: blur(8px); border-radius: 16px; padding: 7px 10px;
-            border: 1px solid rgba(255,215,107,.45); box-shadow: 0 10px 25px rgba(0,0,0,.5); color: #fff;
-        }
-        .lb-title {
-            font-size: clamp(10px, 1.9vw, 14px); font-weight: 900; color: #ffd86b;
-            display: flex; justify-content: space-between; align-items: center;
-            margin-bottom: 4px; border-bottom: 1px solid rgba(255,215,107,.2); padding-bottom: 3px;
-        }
-        .lb-row {
-            display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 2px 0;
-            font-size: clamp(9px, 1.7vw, 12px); font-weight: 700; border-bottom: 1px dashed rgba(255,255,255,.08);
-        }
-        .lb-row:last-child { border-bottom: none; }
-        .lb-left { display: flex; align-items: center; gap: 4px; min-width: 0; }
-        .lb-rank { font-size: 1.1em; width: 18px; text-align: center; flex-shrink: 0; }
-        .lb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 13vw; }
-        .lb-diamonds { color: #7df9ff; font-weight: 900; font-size: .9em; flex-shrink: 0; }
-        .gg-empty { font-size: 11px; opacity: .65; text-align: center; padding: 5px 0; }
-
-        .alerts-container {
-            position: absolute; bottom: 24%; right: 10px; width: 56%; z-index: 26;
-            display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 7px; pointer-events: none;
-        }
-        .alert {
-            background: linear-gradient(90deg, rgba(255,45,110,.95), rgba(45,15,45,.95));
-            color: #fff; padding: 8px 16px; border-radius: 25px;
-            font-size: clamp(12px, 2.2vw, 18px); font-weight: 900; text-align: center;
-            animation: fadeInOut 5.5s forwards; box-shadow: 0 6px 20px rgba(0,0,0,.55); border: 2px solid #ffd86b;
-        }
-        @keyframes fadeInOut {
-            0% { opacity: 0; transform: translateY(15px); }
-            10% { opacity: 1; transform: translateY(0); }
-            80% { opacity: 1; transform: translateY(0); }
-            100% { opacity: 0; transform: translateY(15px); }
-        }
-
-        .comments {
-            position: absolute; bottom: 3%; right: 10px; z-index: 26; width: 65%;
-            display: flex; flex-direction: column-reverse; gap: 5px; pointer-events: none;
-        }
-        .comment {
-            background: rgba(18,10,15,.72); backdrop-filter: blur(4px); color: #fff;
-            padding: 5px 13px; border-radius: 22px; font-size: clamp(11px, 2vw, 16px);
-            text-align: right; border: 1px solid rgba(255,255,255,.12);
-        }
-
-        .quick-bar {
-            position: absolute; bottom: 2%; left: 8px; z-index: 30;
-            display: flex; gap: 6px; flex-wrap: wrap; transition: opacity .35s ease;
-        }
-        .quick-bar.hidden { opacity: 0; pointer-events: none; }
-        .mini-btn {
-            background: rgba(0,0,0,.78); color: #fff; border: 1px solid rgba(255,255,255,.28);
-            border-radius: 20px; padding: 6px 10px; font-size: clamp(10px, 1.8vw, 14px);
-            font-weight: 900; cursor: pointer; backdrop-filter: blur(6px);
-        }
-        .mini-btn:active { transform: scale(.92); }
-        .mini-btn.off { opacity: .55; }
-
-        .modal-backdrop {
-            position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.72);
-            backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 18px;
-        }
-        .modal-backdrop.open { display: flex; }
-        .modal-card {
-            width: 100%; max-width: 360px; background: linear-gradient(160deg, #2b1620, #140a10);
-            border: 2px solid #ffd86b; border-radius: 22px; padding: 16px; color: #fff;
-            box-shadow: 0 18px 45px rgba(0,0,0,.7); text-align: center;
-        }
-        .modal-title { font-size: 18px; font-weight: 900; color: #ffd86b; margin-bottom: 8px; }
-        .modal-hint { font-size: 12px; opacity: .8; margin-bottom: 10px; line-height: 1.5; }
-        .modal-input {
-            width: 100%; padding: 10px 12px; border-radius: 14px; border: 2px solid rgba(255,255,255,.22);
-            background: rgba(0,0,0,.45); color: #fff; font-size: 16px; font-weight: 700;
-            text-align: center; direction: ltr; margin-bottom: 10px; outline: none;
-        }
-        .modal-input:focus { border-color: #ff4d8d; }
-        .modal-status { font-size: 12px; font-weight: 700; margin-bottom: 10px; min-height: 18px; color: #7df9ff; }
-        .modal-actions { display: flex; gap: 8px; justify-content: center; }
-        .modal-btn { flex: 1; padding: 10px 12px; border-radius: 14px; border: none; font-weight: 900; font-size: 14px; cursor: pointer; }
-        .modal-btn.save { background: linear-gradient(90deg, #ff2a55, #ff6b00); color: #fff; }
-        .modal-btn.cancel { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.22); }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحدي البقرة</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+  body{background:#0a0f0a;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px;gap:16px}
+  .cow-stage{position:relative;width:min(90vw,420px);height:min(90vw,420px);display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#1f3a1f,#0a0f0a);border-radius:24px;border:2px solid #2e7d32;box-shadow:0 0 40px rgba(46,125,50,.35);overflow:hidden}
+  .cow-img{max-width:88%;max-height:88%;transition:transform .25s ease,opacity .2s;filter:drop-shadow(0 8px 20px rgba(0,0,0,.6))}
+  .cow-img.bounce{animation:cowBounce .5s ease}
+  @keyframes cowBounce{0%,100%{transform:scale(1)}40%{transform:scale(1.12) rotate(-3deg)}70%{transform:scale(.95) rotate(2deg)}}
+  .gift-toast{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);border:1px solid #ffd700;color:#ffd700;padding:6px 14px;border-radius:14px;font-weight:800;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:10}
+  .gift-toast.show{opacity:1}
+  .card{width:min(92vw,420px);background:#121a12;border:1px solid #2e3d30;border-radius:16px;padding:12px 14px}
+  .card h3{font-size:15px;color:#ffd700;margin-bottom:8px;text-align:center}
+  .gift-list{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .gift-chip{background:#1e2a1e;border:1px solid #3a5a3a;border-radius:10px;padding:4px 10px;font-size:12px;color:#cfe8cf}
+  .gift-chip b{color:#ffd700}
+  .lb-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #1e2a1e;font-size:13px}
+  .lb-row:last-child{border-bottom:none}
+  .lb-rank{width:22px;text-align:center;font-weight:900;color:#ffd700}
+  .lb-avatar{width:28px;height:28px;border-radius:50%;background:#2e7d32;object-fit:cover}
+  .lb-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lb-diamonds{font-weight:800;color:#00e676;direction:ltr}
+  .status-bar{display:flex;align-items:center;gap:8px;font-size:12px;color:#9e9e9e;flex-wrap:wrap;justify-content:center}
+  .dot{width:10px;height:10px;border-radius:50%;background:#f44336}
+  .dot.online{background:#00e676;box-shadow:0 0 8px #00e676}
+  .btn{background:#263a28;color:#fff;border:1px solid #4caf50;padding:7px 14px;border-radius:8px;font-weight:700;cursor:pointer;font-size:13px}
+  .btn.red{background:#4a1c1c;border-color:#e53935}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+  .modal.open{display:flex}
+  .modal-box{background:#121a12;border:2px solid #d4af37;border-radius:16px;width:100%;max-width:400px;padding:18px;display:flex;flex-direction:column;gap:10px}
+  .modal-box h2{color:#ffd700;text-align:center;font-size:18px}
+  .modal-box input{background:#0a120a;border:1px solid #455a64;color:#fff;padding:10px;border-radius:8px;font-size:14px;direction:ltr}
+  .modal-actions{display:flex;gap:8px;margin-top:6px}
+  .modal-actions button{flex:1}
+</style>
 </head>
 <body>
 
-    <!-- صورة البقرة الحية GIF تتحرك من حالها بدون تجميد، والشاشة ثابتة -->
-    <div class="scene-wrap">
-        <img id="cowGif" src="/assets/cow-cry.gif" alt="Cow">
+<div class="cow-stage">
+  <div class="gift-toast" id="giftToast">🎁</div>
+  <img class="cow-img" id="cowImg" src="assets/cow-eat.gif" alt="Cow">
+</div>
+
+<div class="card">
+  <h3>🎁 الهدايا وشو تعمل بالبقرة</h3>
+  <div class="gift-list" id="giftList"></div>
+</div>
+
+<div class="card">
+  <h3>🏆 أقوى الداعمين</h3>
+  <div id="leaderboard"><div style="text-align:center;color:#777;font-size:13px">لسا ما في هدايا...</div></div>
+</div>
+
+<div class="status-bar">
+  <span class="dot" id="wsDot"></span>
+  <span id="wsText">جاري الاتصال...</span>
+  <button class="btn" onclick="openSettings()">🔗 ربط الحساب</button>
+</div>
+
+<div class="modal" id="settingsModal">
+  <div class="modal-box">
+    <h2>ربط حساب التيك توك بالبقرة</h2>
+    <p style="font-size:13px;color:#aaa;text-align:center">اكتب اسم يوزر التيك توك بدون @ وتأكد إنه الحساب فاتح لايف هلق.</p>
+    <input type="text" id="cfgUser" placeholder="nova_scrolls">
+    <div class="modal-actions">
+      <button class="btn" onclick="saveUser()">حفظ وربط</button>
+      <button class="btn red" onclick="closeSettings()">إغلاق</button>
     </div>
-    <div class="overlay-vignette"></div>
+  </div>
+</div>
 
-    <div class="gift-guide">
-        <div class="gift-guide-title">🎁 الهدايا وشو تعمل بالبقرة</div>
-        <div id="giftGuideList"><div class="gg-empty">جاري تحميل الصور...</div></div>
+<script>
+const ACTION_MAP = {
+  eat:   'assets/cow-eat.gif',
+  hit:   'assets/cow-hit.gif',
+  offer: 'assets/cow-offer.gif',
+  cry:   'assets/cow-cry.gif',
+  donut: 'assets/cow-donut.gif'
+};
+const GIFT_LABELS = {
+  rose:'🌹 وردة (أكل)', banana:'🍌 موزة (أكل)', donut:'🍩 دونات (دونات)',
+  'tiktok':'🎵 تيك توك (ضرب)', 'ice cream':'🍦 آيس كريم (بكاء)',
+  'hot pepper':'🌶️ فلفل (عرض)', 'little crown':'👑 تاج (عرض)',
+  galaxy:'🌌 مجرة (عرض)'
+};
+
+const cowImg = document.getElementById('cowImg');
+const giftToast = document.getElementById('giftToast');
+const wsDot = document.getElementById('wsDot');
+const wsText = document.getElementById('wsText');
+const lbEl = document.getElementById('leaderboard');
+const giftListEl = document.getElementById('giftList');
+
+// بناء قائمة الهدايا
+Object.entries(GIFT_LABELS).forEach(([k,v])=>{
+  const d=document.createElement('div'); d.className='gift-chip'; d.innerHTML=v;
+  giftListEl.appendChild(d);
+});
+
+let currentAction = 'eat';
+let toastTimer = null;
+
+function playAction(action, giftName, user) {
+  const src = ACTION_MAP[action] || ACTION_MAP.eat;
+  if (src !== cowImg.getAttribute('src')) {
+    cowImg.src = src;
+  }
+  // إعادة تشغيل الأنيميشن
+  cowImg.classList.remove('bounce');
+  void cowImg.offsetWidth;
+  cowImg.classList.add('bounce');
+  // توست
+  giftToast.textContent = `🎁 ${user} أرسل ${giftName}`;
+  giftToast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>giftToast.classList.remove('show'), 2200);
+}
+
+function renderLeaderboard(top) {
+  if (!top || !top.length) {
+    lbEl.innerHTML = '<div style="text-align:center;color:#777;font-size:13px">لسا ما في هدايا...</div>';
+    return;
+  }
+  lbEl.innerHTML = top.map((u,i)=>`
+    <div class="lb-row">
+      <div class="lb-rank">${i+1}</div>
+      <img class="lb-avatar" src="${u.avatar||''}" onerror="this.style.display='none'">
+      <div class="lb-name">${u.user}</div>
+      <div class="lb-diamonds">${u.diamonds} 💎</div>
     </div>
+  `).join('');
+}
 
-    <div class="leaderboard-box">
-        <div class="lb-title"><span>🏆 أقوى الداعمين</span><span>💎</span></div>
-        <div id="lbList"><div class="gg-empty">لسا ما في هدايا...</div></div>
-    </div>
+// WebSocket
+const WS_URL = (location.protocol==='https:'?'wss://':'ws://') + location.host + '/ws';
+let ws = null;
+function connectWS() {
+  ws = new WebSocket(WS_URL);
+  ws.onopen = ()=>{ wsDot.classList.add('online'); wsText.textContent='متصل ✅'; };
+  ws.onclose = ()=>{ wsDot.classList.remove('online'); wsText.textContent='انقطع - إعادة محاولة...'; setTimeout(connectWS,3000); };
+  ws.onmessage = (ev)=>{
+    try {
+      const data = JSON.parse(ev.data);
+      if (data.type==='gift') {
+        playAction(data.action, data.gift, data.user);
+      } else if (data.type==='leaderboard') {
+        renderLeaderboard(data.top);
+      } else if (data.type==='status') {
+        wsText.textContent = data.connected ? 'متصل ✅' : (data.state==='connecting'?'جاري الاتصال...':'غير متصل');
+        wsDot.classList.toggle('online', !!data.connected);
+      }
+    } catch(e){}
+  };
+}
 
-    <div id="statusPill" class="status-pill">جاري التحميل...</div>
+// إعدادات
+function openSettings(){
+  document.getElementById('settingsModal').classList.add('open');
+  fetch('/api/config').then(r=>r.json()).then(c=>{
+    document.getElementById('cfgUser').value = c.username || '';
+  }).catch(()=>{});
+}
+function closeSettings(){ document.getElementById('settingsModal').classList.remove('open'); }
+function saveUser(){
+  const u = document.getElementById('cfgUser').value.trim().replace(/^@/,'');
+  if(!u){ alert('اكتب اسم اليوزر'); return; }
+  fetch('/api/set-user?username=' + encodeURIComponent(u), {method:'POST'})
+    .then(r=>r.json()).then(res=>{
+      if(res.ok){ alert('تم الربط مع @' + res.username); closeSettings(); }
+      else alert(res.error || 'خطأ');
+    }).catch(()=>alert('خطأ في الاتصال'));
+}
 
-    <div class="alerts-container" id="alerts"></div>
-    <div class="comments" id="comments"></div>
-
-    <div class="quick-bar" id="quickBar">
-        <button class="mini-btn" id="audioBtn" onclick="unlockAudio()">🔊 الصوت</button>
-        <button class="mini-btn" id="ttsBtn" onclick="toggleTTS()">🗣️ صوت التعليق</button>
-        <button class="mini-btn" id="linkBtn" onclick="openLinkModal()">🔗 ربط الحساب</button>
-        <button class="mini-btn" onclick="goClean()">⛶ بث نظيف</button>
-    </div>
-
-    <div class="modal-backdrop" id="linkModal">
-        <div class="modal-card">
-            <div class="modal-title">🔗 ربط حساب التيك توك بالبقرة</div>
-            <div class="modal-hint">اكتب اسم يوزر التيك توك بدون @ وتأكد إنه الحساب فاتح لايف هلق.</div>
-            <input id="usernameInput" class="modal-input" type="text" placeholder="nova_scrolls" autocomplete="off" />
-            <div id="modalStatus" class="modal-status"></div>
-            <div class="modal-actions">
-                <button class="modal-btn save" onclick="saveUsername()">حفظ وربط 🚀</button>
-                <button class="modal-btn cancel" onclick="closeLinkModal()">إغلاق</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        const cowGif = document.getElementById("cowGif");
-        const alerts = document.getElementById("alerts");
-        const comments = document.getElementById("comments");
-        const quickBar = document.getElementById("quickBar");
-        const lbList = document.getElementById("lbList");
-        const giftGuideList = document.getElementById("giftGuideList");
-        const statusPill = document.getElementById("statusPill");
-        const linkModal = document.getElementById("linkModal");
-        const usernameInput = document.getElementById("usernameInput");
-        const modalStatus = document.getElementById("modalStatus");
-        const linkBtn = document.getElementById("linkBtn");
-
-        let actionTimer = null;
-        let actionToken = 0;
-        let speechEnabled = true;
-        let currentUsername = "";
-        let currentState = "idle";
-        let availableAssets = [];
-        let lastEventId = 0;
-        const processedIds = new Set();
-        const preloaded = new Set();
-
-        const ACTION_META = {
-            hit:   { emoji: "💥", speech: "آخ! ليش ضربتني؟" },
-            eat:   { emoji: "🍌", speech: "أمممم! لذيذ جداً، شكراً!" },
-            donut: { emoji: "🍩", speech: "أمممم! الدونت طري وحلو!" },
-            cry:   { emoji: "😭", speech: "بووو! أنا حزينة!" },
-            offer: { emoji: "👑", speech: "يا سلام! هدية خرافية!" }
-        };
-
-        function getDefaultFile() {
-            if (!availableAssets || availableAssets.length === 0) return "cow-cry.gif";
-            const find = kw => availableAssets.find(f => f.toLowerCase().includes(kw));
-            return find("cry") || find("offer") || find("eat") || availableAssets[0];
-        }
-
-        function findFileForAction(action) {
-            if (!availableAssets || availableAssets.length === 0) return "";
-            const lower = availableAssets.map(f => f.toLowerCase());
-            const matchKw = kws => {
-                for (const kw of kws) {
-                    const i = lower.findIndex(f => f.includes(kw));
-                    if (i >= 0) return availableAssets[i];
-                }
-                return null;
-            };
-
-            if (action === "hit") return matchKw(["hit", "slap"]);
-            if (action === "eat") return matchKw(["eat", "banana", "food"]);
-            if (action === "donut") return matchKw(["donut"]);
-            if (action === "cry") return matchKw(["cry", "tear"]);
-            if (action === "offer") return matchKw(["offer", "crown", "pepper"]);
-            return getDefaultFile();
-        }
-
-        function preloadAssets() {
-            availableAssets.forEach(file => {
-                if (!preloaded.has(file)) {
-                    const img = new Image();
-                    img.src = `/assets/${encodeURIComponent(file)}`;
-                    preloaded.add(file);
-                }
-            });
-        }
-
-        function showDefaultGif() {
-            const def = getDefaultFile();
-            if (def && !cowGif.src.includes(def)) {
-                cowGif.src = `/assets/${encodeURIComponent(def)}`;
-            }
-        }
-
-        // تبديل الصورة فقط — بدون هز الشاشة وبدون مؤثرات إضافية
-        function playAction(action, forcedFile) {
-            if (!ACTION_META[action]) action = "offer";
-            const token = ++actionToken;
-            clearTimeout(actionTimer);
-
-            const targetFile = forcedFile || findFileForAction(action) || getDefaultFile();
-            if (targetFile) {
-                const url = `/assets/${encodeURIComponent(targetFile)}`;
-                if (!cowGif.src.endsWith(url)) {
-                    cowGif.src = url;
-                }
-            }
-
-            const duration = action === "offer" ? 3500 : (action === "eat" || action === "donut" ? 3200 : 2400);
-            actionTimer = setTimeout(() => {
-                if (token !== actionToken) return;
-                const def = getDefaultFile();
-                if (def) cowGif.src = `/assets/${encodeURIComponent(def)}`;
-            }, duration);
-        }
-
-        function describeFile(file) {
-            const low = file.toLowerCase();
-            if (low.includes("hit") || low.includes("slap")) {
-                return { action: "hit", name: "ضربة / تيك توك", desc: "تتألم من الضربة", testGift: "TikTok" };
-            }
-            if (low.includes("eat") || low.includes("banana") || low.includes("food")) {
-                return { action: "eat", name: "وردة / موزة / برسيم", desc: "تأكل وتنبسط", testGift: "Rose" };
-            }
-            if (low.includes("donut")) {
-                return { action: "donut", name: "دونات", desc: "تأكل دونت لذيذ", testGift: "Donut" };
-            }
-            if (low.includes("cry")) {
-                return { action: "cry", name: "قلوب / آيس كريم", desc: "تبكي وتحزن", testGift: "Ice Cream" };
-            }
-            if (low.includes("offer") || low.includes("crown") || low.includes("pepper")) {
-                return { action: "offer", name: "فلفل / تاج / هدية كبيرة", desc: "وضع أسطوري", testGift: "Galaxy" };
-            }
-            return { action: "offer", name: file.replace(/\.[^.]+$/, ""), desc: file, testGift: "Galaxy" };
-        }
-
-        function renderGiftGuide() {
-            if (!availableAssets || availableAssets.length === 0) {
-                giftGuideList.innerHTML = '<div class="gg-empty">مجلد assets فاضي أو مش موجود</div>';
-                return;
-            }
-
-            giftGuideList.innerHTML = availableAssets.map(file => {
-                const info = describeFile(file);
-                return `
-                <div class="gift-guide-item" onclick="previewFile('${file}','${info.action}','${info.testGift}')">
-                    <img class="gg-thumb" src="/assets/${encodeURIComponent(file)}" alt="${info.name}">
-                    <div class="gg-text">
-                        <span class="gg-name">${info.name}</span>
-                        <span class="gg-desc">${info.desc}</span>
-                    </div>
-                </div>`;
-            }).join("");
-        }
-
-        function previewFile(file, action, testGift) {
-            unlockAudio();
-            const user = "ضيف_اللايف";
-            const meta = ACTION_META[action] || ACTION_META.offer;
-            addAlert(`${meta.emoji} ${user} أرسل ${testGift}!`);
-            playAction(action, file);
-            speakArabic(meta.speech);
-            fetch(`/test/gift/${encodeURIComponent(testGift)}?user=${encodeURIComponent(user)}&count=1`).catch(() => {});
-        }
-
-        function speakArabic(text) {
-            if (!speechEnabled || !("speechSynthesis" in window)) return;
-            try {
-                window.speechSynthesis.cancel();
-                const u = new SpeechSynthesisUtterance(text);
-                u.lang = "ar-SA";
-                u.rate = 1.0;
-                u.pitch = 1.12;
-                u.volume = 1;
-                const voices = window.speechSynthesis.getVoices() || [];
-                const ar = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ar"));
-                if (ar) u.voice = ar;
-                window.speechSynthesis.speak(u);
-            } catch (e) {}
-        }
-
-        function unlockAudio() {
-            if ("speechSynthesis" in window) {
-                window.speechSynthesis.cancel();
-                const u = new SpeechSynthesisUtterance("الصوت شغال");
-                u.lang = "ar-SA";
-                u.volume = 0.01;
-                window.speechSynthesis.speak(u);
-            }
-            document.getElementById("audioBtn").textContent = "🔊 الصوت شغال";
-        }
-
-        function toggleTTS() {
-            speechEnabled = !speechEnabled;
-            const btn = document.getElementById("ttsBtn");
-            btn.classList.toggle("off", !speechEnabled);
-            btn.textContent = speechEnabled ? "🗣️ صوت التعليق" : "🔇 التعليق مسكر";
-            if (!speechEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
-        }
-
-        function goClean() {
-            unlockAudio();
-            const el = document.documentElement;
-            if (el.requestFullscreen) el.requestFullscreen().catch(()=>{});
-            else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-            if (screen.orientation && screen.orientation.lock) {
-                screen.orientation.lock("portrait").catch(()=>{});
-            }
-            document.body.classList.add("clean");
-            setTimeout(() => quickBar.classList.add("hidden"), 1200);
-        }
-
-        function addAlert(text) {
-            const div = document.createElement("div");
-            div.className = "alert";
-            div.textContent = text;
-            alerts.appendChild(div);
-            while (alerts.children.length > 4) alerts.firstElementChild.remove();
-            setTimeout(() => { if (div.parentNode) div.remove(); }, 6000);
-        }
-
-        function addComment(user, text) {
-            const div = document.createElement("div");
-            div.className = "comment";
-            div.textContent = `${user}: ${text}`;
-            comments.appendChild(div);
-            while (comments.children.length > 6) comments.firstElementChild.remove();
-        }
-
-        function renderLeaderboard(top) {
-            if (!Array.isArray(top) || top.length === 0) {
-                lbList.innerHTML = '<div class="gg-empty">لسا ما في هدايا...</div>';
-                return;
-            }
-            const medals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
-            lbList.innerHTML = top.map((item, i) => {
-                const safeName = (item.user || "مشاهد").replace(/[<>&]/g, "");
-                return `<div class="lb-row">
-                    <div class="lb-left">
-                        <span class="lb-rank">${medals[i] || "•"}</span>
-                        <span class="lb-name">${safeName}</span>
-                    </div>
-                    <span class="lb-diamonds">💎 ${item.diamonds}</span>
-                </div>`;
-            }).join("");
-        }
-
-        function updateStatusUI() {
-            if (!currentUsername) {
-                statusPill.textContent = "⚠️ ما في حساب مربوط";
-                linkBtn.textContent = "🔗 ربط الحساب";
-                return;
-            }
-            if (currentState === "connected") {
-                statusPill.textContent = `🟢 متصل @${currentUsername}`;
-                linkBtn.textContent = `🔗 @${currentUsername} 🟢`;
-            } else if (currentState === "connecting") {
-                statusPill.textContent = `🟡 جاري الاتصال @${currentUsername}`;
-                linkBtn.textContent = `🔗 @${currentUsername} 🟡`;
-            } else {
-                statusPill.textContent = `🔴 غير متصل @${currentUsername}`;
-                linkBtn.textContent = `🔗 @${currentUsername} 🔴`;
-            }
-        }
-
-        function handleEvent(data) {
-            if (!data) return;
-            if (data.id) {
-                if (processedIds.has(data.id)) return;
-                processedIds.add(data.id);
-                if (data.id > lastEventId) lastEventId = data.id;
-            }
-
-            if (data.type === "gift") {
-                const action = ACTION_META[data.action] ? data.action : "offer";
-                const meta = ACTION_META[action];
-                const user = data.user || "مشاهد";
-                const gift = data.gift || "هدية";
-                const count = Math.max(1, Number(data.count || 1));
-
-                addAlert(`${meta.emoji} ${user} أرسل ${gift}${count > 1 ? " ×" + count : ""}!`);
-                playAction(action);
-                speakArabic(`${user} أرسل ${gift}. ${meta.speech}`);
-            } else if (data.type === "comment") {
-                addComment(data.user || "مشاهد", data.text || "");
-            } else if (data.type === "leaderboard") {
-                renderLeaderboard(data.top);
-            } else if (data.type === "status") {
-                currentUsername = data.username || currentUsername;
-                currentState = data.state || currentState;
-                updateStatusUI();
-            }
-        }
-
-        async function pollEvents() {
-            try {
-                const res = await fetch(`/api/poll?since=${lastEventId}`, { cache: "no-store" });
-                const data = await res.json();
-
-                if (Array.isArray(data.assets) && data.assets.length > 0 && availableAssets.length === 0) {
-                    availableAssets = data.assets;
-                    preloadAssets();
-                    renderGiftGuide();
-                    const def = getDefaultFile();
-                    if (def) cowGif.src = `/assets/${encodeURIComponent(def)}`;
-                }
-                currentUsername = data.username || currentUsername;
-                currentState = data.state || currentState;
-                updateStatusUI();
-                if (Array.isArray(data.top)) renderLeaderboard(data.top);
-                if (Array.isArray(data.events)) data.events.forEach(handleEvent);
-                if (typeof data.last_id === "number" && data.last_id > lastEventId) {
-                    lastEventId = data.last_id;
-                }
-            } catch (e) {}
-        }
-        setInterval(pollEvents, 700);
-        pollEvents();
-
-        function connectWS() {
-            try {
-                const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-                const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
-                ws.onmessage = (event) => {
-                    try { handleEvent(JSON.parse(event.data)); } catch (e) {}
-                };
-                ws.onclose = () => setTimeout(connectWS, 2000);
-                ws.onerror = () => ws.close();
-            } catch (e) {}
-        }
-        connectWS();
-
-        function openLinkModal() {
-            modalStatus.textContent = currentUsername ? `الحساب الحالي: @${currentUsername} (${currentState})` : "ما في حساب مربوط حالياً";
-            usernameInput.value = currentUsername || "";
-            linkModal.classList.add("open");
-        }
-        function closeLinkModal() { linkModal.classList.remove("open"); }
-
-        async function saveUsername() {
-            const val = (usernameInput.value || "").trim().replace(/^@+/, "");
-            if (!val) { modalStatus.textContent = "اكتب اسم اليوزر أول!"; return; }
-            modalStatus.textContent = "جاري الربط...";
-            try {
-                const res = await fetch(`/api/set-user?username=${encodeURIComponent(val)}`, { method: "POST" });
-                const data = await res.json();
-                if (data.ok) {
-                    currentUsername = data.username;
-                    currentState = data.state || "connecting";
-                    modalStatus.textContent = `تم الربط مع @${currentUsername} ✅`;
-                    updateStatusUI();
-                    setTimeout(closeLinkModal, 900);
-                } else {
-                    modalStatus.textContent = data.error || "فشل الربط";
-                }
-            } catch (e) { modalStatus.textContent = "خطأ بالاتصال بالسيرفر"; }
-        }
-
-        cowGif.onerror = () => {
-            const def = getDefaultFile();
-            if (def && !cowGif.src.includes(def)) {
-                cowGif.src = `/assets/${encodeURIComponent(def)}`;
-            }
-        };
-
-        updateStatusUI();
-        if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
-    </script>
+connectWS();
+</script>
 </body>
 </html>
