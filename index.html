@@ -8,142 +8,37 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&display=swap" rel="stylesheet">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
-        html, body {
-            width: 100vw; height: 100dvh; overflow: hidden;
-            background: #000; position: relative;
-        }
+        html, body { width: 100vw; height: 100dvh; overflow: hidden; background: #000; position: relative; }
         body.clean { cursor: none; }
 
-        /* الصورة الحية مالية الشاشة كلها */
-        .scene-wrap {
-            position: fixed; inset: 0; width: 100vw; height: 100dvh;
-            z-index: 1; overflow: hidden; background: #000;
-        }
-        #cowGif {
-            width: 100%; height: 100%;
-            object-fit: cover; object-position: center center;
-            transition: filter .2s ease;
-            filter: brightness(.98) contrast(1.04) saturate(1.06);
-            display: block;
-        }
+        .scene-wrap { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 1; overflow: hidden; background: #000; }
+        #cowGif { width: 100%; height: 100%; object-fit: cover; object-position: center center; transition: filter .2s ease; filter: brightness(.98) contrast(1.04) saturate(1.06); display: block; }
 
-        .scene-wrap.hit       { animation: shake 0.45s ease; }
+        .scene-wrap.hit { animation: shake 0.45s ease; }
         .scene-wrap.is-eating { animation: bounce 0.65s ease; }
-        .scene-wrap.pepper    { animation: spicy 0.35s 5; }
-        .scene-wrap.crown     { animation: crown 0.9s ease; }
-        .scene-wrap.hug       { animation: gentle 1.1s ease-in-out; }
-        .scene-wrap.offer     { animation: offer 1s ease-in-out; }
-        .scene-wrap.cry       { animation: gentle 1.2s ease-in-out; }
+        .scene-wrap.cry { animation: gentle 1.2s ease-in-out; }
+        .scene-wrap.offer { animation: offer 1s ease-in-out; }
 
-        @keyframes shake {
-            0%, 100% { transform: translate(0, 0) scale(1); }
-            20% { transform: translate(-12px, 6px) scale(1.03) rotate(-.6deg); }
-            45% { transform: translate(12px, -8px) scale(1.03) rotate(.6deg); }
-            70% { transform: translate(-8px, -4px) scale(1.02); }
-        }
-        @keyframes bounce {
-            0%, 100% { transform: translateY(0) scale(1); }
-            45% { transform: translateY(-22px) scale(1.04); }
-        }
-        @keyframes spicy {
-            0%, 100% { filter: brightness(.98) contrast(1.04) saturate(1.06); }
-            50% { filter: hue-rotate(-25deg) saturate(2.2) brightness(1.05) drop-shadow(0 0 35px #ff3b00); }
-        }
-        @keyframes crown {
-            0%, 100% { transform: scale(1); filter: brightness(.98) contrast(1.04); }
-            50% { transform: scale(1.06); filter: brightness(1.15) drop-shadow(0 0 45px #ffd700); }
-        }
-        @keyframes gentle {
-            0%, 100% { transform: scale(1) rotate(0); }
-            50% { transform: scale(1.05) rotate(1.5deg); }
-        }
-        @keyframes offer {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.07); filter: brightness(1.12) drop-shadow(0 0 40px #7fff7f); }
-        }
+        @keyframes shake { 0%,100%{transform:translate(0,0) scale(1)} 20%{transform:translate(-12px,6px) scale(1.03) rotate(-.6deg)} 45%{transform:translate(12px,-8px) scale(1.03) rotate(.6deg)} 70%{transform:translate(-8px,-4px) scale(1.02)} }
+        @keyframes bounce { 0%,100%{transform:translateY(0) scale(1)} 45%{transform:translateY(-22px) scale(1.04)} }
+        @keyframes gentle { 0%,100%{transform:scale(1) rotate(0)} 50%{transform:scale(1.05) rotate(1.5deg)} }
+        @keyframes offer { 0%,100%{transform:scale(1)} 50%{transform:scale(1.07); filter:brightness(1.12) drop-shadow(0 0 40px #7fff7f)} }
 
-        .overlay-vignette {
-            position: fixed; inset: 0; z-index: 2; pointer-events: none;
-            background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, transparent 18%, transparent 75%, rgba(0,0,0,.55) 100%);
-        }
+        .overlay-vignette { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, transparent 18%, transparent 75%, rgba(0,0,0,.55) 100%); }
 
-        /* قائمة 5 هدايا على اليسار */
-        .gift-guide {
-            position: absolute;
-            top: 16%;
-            left: 10px;
-            z-index: 24;
-            width: 42%;
-            max-width: 260px;
-            background: linear-gradient(160deg, rgba(35,18,26,.84), rgba(15,8,12,.90));
-            backdrop-filter: blur(8px);
-            border-radius: 16px;
-            padding: 8px 10px;
-            border: 1px solid rgba(255,255,255,.2);
-            box-shadow: 0 10px 25px rgba(0,0,0,.45);
-            color: #fff;
-        }
-        .gift-guide-title {
-            font-size: clamp(10px, 1.9vw, 13px);
-            font-weight: 900;
-            color: #ffb3c9;
-            text-align: center;
-            margin-bottom: 6px;
-            border-bottom: 1px solid rgba(255,255,255,.15);
-            padding-bottom: 4px;
-        }
-        .gift-guide-item {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-            padding: 5px 8px;
-            margin-bottom: 5px;
-            border-radius: 12px;
-            background: rgba(255,255,255,.07);
-            border: 1px solid rgba(255,255,255,.09);
-            cursor: pointer;
-        }
+        .gift-guide { position: absolute; top: 14%; left: 10px; z-index: 24; width: 44%; max-width: 270px; background: linear-gradient(160deg, rgba(35,18,26,.86), rgba(15,8,12,.92)); backdrop-filter: blur(8px); border-radius: 16px; padding: 8px 10px; border: 1px solid rgba(255,255,255,.2); box-shadow: 0 10px 25px rgba(0,0,0,.45); color: #fff; }
+        .gift-guide-title { font-size: clamp(10px, 1.9vw, 13px); font-weight: 900; color: #ffb3c9; text-align: center; margin-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.15); padding-bottom: 4px; }
+        .gift-guide-item { display: flex; align-items: center; gap: 6px; padding: 5px 6px; margin-bottom: 5px; border-radius: 12px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.09); cursor: pointer; }
         .gift-guide-item:last-child { margin-bottom: 0; }
         .gift-guide-item:active { transform: scale(.97); background: rgba(255,80,130,.35); }
-        .gg-top {
-            display: flex; align-items: center; gap: 5px;
-            font-size: clamp(10px, 1.9vw, 13px); font-weight: 900; color: #ffe28a;
-        }
-        .gg-emoji { font-size: 1.2em; }
-        .gg-desc {
-            font-size: clamp(9px, 1.6vw, 11px);
-            color: #fff; opacity: .92;
-            padding-right: 22px;
-        }
+        .gg-thumb { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(255,255,255,.25); background: #000; }
+        .gg-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+        .gg-name { font-size: clamp(10px, 1.9vw, 13px); font-weight: 900; color: #ffe28a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .gg-desc { font-size: clamp(9px, 1.5vw, 11px); color: #fff; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        /* أقوى الداعمين على اليمين */
-        .leaderboard-box {
-            position: absolute;
-            top: 12px;
-            right: 10px;
-            z-index: 24;
-            width: 42%;
-            max-width: 260px;
-            background: linear-gradient(160deg, rgba(35,18,26,.86), rgba(15,8,12,.92));
-            backdrop-filter: blur(8px);
-            border-radius: 16px;
-            padding: 7px 10px;
-            border: 1px solid rgba(255,215,107,.45);
-            box-shadow: 0 10px 25px rgba(0,0,0,.5);
-            color: #fff;
-        }
-        .lb-title {
-            font-size: clamp(10px, 1.9vw, 14px);
-            font-weight: 900;
-            color: #ffd86b;
-            display: flex; justify-content: space-between; align-items: center;
-            margin-bottom: 4px; border-bottom: 1px solid rgba(255,215,107,.2); padding-bottom: 3px;
-        }
-        .lb-row {
-            display: flex; align-items: center; justify-content: space-between;
-            gap: 4px; padding: 2px 0; font-size: clamp(9px, 1.7vw, 12px);
-            font-weight: 700; border-bottom: 1px dashed rgba(255,255,255,.08);
-        }
+        .leaderboard-box { position: absolute; top: 12px; right: 10px; z-index: 24; width: 42%; max-width: 260px; background: linear-gradient(160deg, rgba(35,18,26,.86), rgba(15,8,12,.92)); backdrop-filter: blur(8px); border-radius: 16px; padding: 7px 10px; border: 1px solid rgba(255,215,107,.45); box-shadow: 0 10px 25px rgba(0,0,0,.5); color: #fff; }
+        .lb-title { font-size: clamp(10px, 1.9vw, 14px); font-weight: 900; color: #ffd86b; display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; border-bottom: 1px solid rgba(255,215,107,.2); padding-bottom: 3px; }
+        .lb-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 2px 0; font-size: clamp(9px, 1.7vw, 12px); font-weight: 700; border-bottom: 1px dashed rgba(255,255,255,.08); }
         .lb-row:last-child { border-bottom: none; }
         .lb-left { display: flex; align-items: center; gap: 4px; min-width: 0; }
         .lb-rank { font-size: 1.1em; width: 18px; text-align: center; flex-shrink: 0; }
@@ -151,99 +46,34 @@
         .lb-diamonds { color: #7df9ff; font-weight: 900; font-size: .9em; flex-shrink: 0; }
         .gg-empty { font-size: 11px; opacity: .65; text-align: center; padding: 5px 0; }
 
-        /* التنبيهات */
-        .alerts-container {
-            position: absolute;
-            bottom: 26%; right: 10px; width: 56%; z-index: 26;
-            display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 7px;
-            pointer-events: none;
-        }
-        .alert {
-            background: linear-gradient(90deg, rgba(255,45,110,.95), rgba(45,15,45,.95));
-            color: #fff; padding: 8px 16px; border-radius: 25px;
-            font-size: clamp(12px, 2.2vw, 18px); font-weight: 900; text-align: center;
-            animation: fadeInOut 6s forwards;
-            box-shadow: 0 6px 20px rgba(0,0,0,.55);
-            border: 2px solid #ffd86b;
-        }
-        @keyframes fadeInOut {
-            0% { opacity: 0; transform: translateY(15px); }
-            10% { opacity: 1; transform: translateY(0); }
-            80% { opacity: 1; transform: translateY(0); }
-            100% { opacity: 0; transform: translateY(15px); }
-        }
+        .alerts-container { position: absolute; bottom: 26%; right: 10px; width: 56%; z-index: 26; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 7px; pointer-events: none; }
+        .alert { background: linear-gradient(90deg, rgba(255,45,110,.95), rgba(45,15,45,.95)); color: #fff; padding: 8px 16px; border-radius: 25px; font-size: clamp(12px, 2.2vw, 18px); font-weight: 900; text-align: center; animation: fadeInOut 6s forwards; box-shadow: 0 6px 20px rgba(0,0,0,.55); border: 2px solid #ffd86b; }
+        @keyframes fadeInOut { 0%{opacity:0;transform:translateY(15px)} 10%{opacity:1;transform:translateY(0)} 80%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(15px)} }
 
-        .effect {
-            position: absolute; top: 24%; left: 50%;
-            transform: translateX(-50%); font-size: clamp(48px, 12vw, 90px);
-            animation: floatUp 1.5s forwards; pointer-events: none; z-index: 28;
-            filter: drop-shadow(0 6px 12px rgba(0,0,0,.6));
-        }
-        @keyframes floatUp {
-            0% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
-            100% { opacity: 0; transform: translateX(-50%) translateY(-130px) scale(1.6); }
-        }
+        .effect { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); font-size: clamp(48px, 12vw, 90px); animation: floatUp 1.5s forwards; pointer-events: none; z-index: 28; filter: drop-shadow(0 6px 12px rgba(0,0,0,.6)); }
+        @keyframes floatUp { 0%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)} 100%{opacity:0;transform:translateX(-50%) translateY(-130px) scale(1.6)} }
 
-        .comments {
-            position: absolute; bottom: 3%; right: 10px; z-index: 26;
-            width: 65%; display: flex; flex-direction: column-reverse; gap: 5px;
-            pointer-events: none;
-        }
-        .comment {
-            background: rgba(18,10,15,.72); backdrop-filter: blur(4px);
-            color: #fff; padding: 5px 13px; border-radius: 22px;
-            font-size: clamp(11px, 2vw, 16px); text-align: right;
-            border: 1px solid rgba(255,255,255,.12);
-        }
+        .comments { position: absolute; bottom: 3%; right: 10px; z-index: 26; width: 65%; display: flex; flex-direction: column-reverse; gap: 5px; pointer-events: none; }
+        .comment { background: rgba(18,10,15,.72); backdrop-filter: blur(4px); color: #fff; padding: 5px 13px; border-radius: 22px; font-size: clamp(11px, 2vw, 16px); text-align: right; border: 1px solid rgba(255,255,255,.12); }
 
-        /* أزرار التحكم */
-        .quick-bar {
-            position: absolute; bottom: 2%; left: 8px; z-index: 30;
-            display: flex; gap: 6px; flex-wrap: wrap;
-            transition: opacity .35s ease;
-        }
+        .quick-bar { position: absolute; bottom: 2%; left: 8px; z-index: 30; display: flex; gap: 6px; flex-wrap: wrap; transition: opacity .35s ease; }
         .quick-bar.hidden { opacity: 0; pointer-events: none; }
-        .mini-btn {
-            background: rgba(0,0,0,.78); color: #fff; border: 1px solid rgba(255,255,255,.28);
-            border-radius: 20px; padding: 6px 10px; font-size: clamp(10px, 1.8vw, 14px);
-            font-weight: 900; cursor: pointer; backdrop-filter: blur(6px);
-        }
+        .mini-btn { background: rgba(0,0,0,.78); color: #fff; border: 1px solid rgba(255,255,255,.28); border-radius: 20px; padding: 6px 10px; font-size: clamp(10px, 1.8vw, 14px); font-weight: 900; cursor: pointer; backdrop-filter: blur(6px); }
         .mini-btn:active { transform: scale(.92); }
         .mini-btn.off { opacity: .55; }
 
-        .flash {
-            position: absolute; inset: 0; z-index: 29; pointer-events: none;
-            background: #fff; opacity: 0; transition: opacity .12s ease;
-        }
+        .flash { position: absolute; inset: 0; z-index: 29; pointer-events: none; background: #fff; opacity: 0; transition: opacity .12s ease; }
 
-        /* نافذة ربط الحساب */
-        .modal-backdrop {
-            position: fixed; inset: 0; z-index: 50;
-            background: rgba(0,0,0,.72); backdrop-filter: blur(5px);
-            display: none; align-items: center; justify-content: center; padding: 18px;
-        }
+        .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.72); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 18px; }
         .modal-backdrop.open { display: flex; }
-        .modal-card {
-            width: 100%; max-width: 360px;
-            background: linear-gradient(160deg, #2b1620, #140a10);
-            border: 2px solid #ffd86b; border-radius: 22px; padding: 16px;
-            color: #fff; box-shadow: 0 18px 45px rgba(0,0,0,.7); text-align: center;
-        }
+        .modal-card { width: 100%; max-width: 360px; background: linear-gradient(160deg, #2b1620, #140a10); border: 2px solid #ffd86b; border-radius: 22px; padding: 16px; color: #fff; box-shadow: 0 18px 45px rgba(0,0,0,.7); text-align: center; }
         .modal-title { font-size: 18px; font-weight: 900; color: #ffd86b; margin-bottom: 8px; }
         .modal-hint { font-size: 12px; opacity: .8; margin-bottom: 10px; line-height: 1.5; }
-        .modal-input {
-            width: 100%; padding: 10px 12px; border-radius: 14px;
-            border: 2px solid rgba(255,255,255,.22); background: rgba(0,0,0,.45);
-            color: #fff; font-size: 16px; font-weight: 700; text-align: center;
-            direction: ltr; margin-bottom: 10px; outline: none;
-        }
+        .modal-input { width: 100%; padding: 10px 12px; border-radius: 14px; border: 2px solid rgba(255,255,255,.22); background: rgba(0,0,0,.45); color: #fff; font-size: 16px; font-weight: 700; text-align: center; direction: ltr; margin-bottom: 10px; outline: none; }
         .modal-input:focus { border-color: #ff4d8d; }
         .modal-status { font-size: 12px; font-weight: 700; margin-bottom: 10px; min-height: 18px; color: #7df9ff; }
         .modal-actions { display: flex; gap: 8px; justify-content: center; }
-        .modal-btn {
-            flex: 1; padding: 10px 12px; border-radius: 14px; border: none;
-            font-weight: 900; font-size: 14px; cursor: pointer;
-        }
+        .modal-btn { flex: 1; padding: 10px 12px; border-radius: 14px; border: none; font-weight: 900; font-size: 14px; cursor: pointer; }
         .modal-btn.save { background: linear-gradient(90deg, #ff2a55, #ff6b00); color: #fff; }
         .modal-btn.cancel { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.22); }
     </style>
@@ -256,18 +86,15 @@
     <div class="overlay-vignette"></div>
     <div class="flash" id="flash"></div>
 
-    <!-- 5 هدايا على اليسار -->
+    <!-- 5 هدايا على اليسار بنفس صور assets -->
     <div class="gift-guide">
         <div class="gift-guide-title">🎁 الهدايا وشو تعمل بالبقرة</div>
         <div id="giftGuideList"></div>
     </div>
 
-    <!-- أقوى الداعمين على اليمين -->
     <div class="leaderboard-box">
         <div class="lb-title"><span>🏆 أقوى الداعمين</span><span>💎</span></div>
-        <div id="lbList">
-            <div class="gg-empty">لسا ما في هدايا...</div>
-        </div>
+        <div id="lbList"><div class="gg-empty">لسا ما في هدايا...</div></div>
     </div>
 
     <div class="alerts-container" id="alerts"></div>
@@ -284,10 +111,7 @@
     <div class="modal-backdrop" id="linkModal">
         <div class="modal-card">
             <div class="modal-title">🔗 ربط حساب التيك توك بالبقرة</div>
-            <div class="modal-hint">
-                اكتب اسم يوزر التيك توك بدون @ (مثلاً: nova_scrolls)<br>
-                السيرفر يرتبط فيه فوراً بدون Render ولا ENV.
-            </div>
+            <div class="modal-hint">اكتب اسم يوزر التيك توك بدون @<br>السيرفر يرتبط فيه فوراً بدون Render ولا ENV.</div>
             <input id="usernameInput" class="modal-input" type="text" placeholder="nova_scrolls" autocomplete="off" />
             <div id="modalStatus" class="modal-status"></div>
             <div class="modal-actions">
@@ -318,61 +142,51 @@
         let currentUsername = "";
         let currentState = "idle";
 
-        // الـ 5 هدايا المطلوبة على اليسار بالضبط
-        const FIVE_GIFTS = [
+        // كل هدية مع صورة GIF الحقيقية من مجلد assets
+        const GIFT_ITEMS = [
             {
-                action: "eat",
+                gif: "cow-hit.gif",
+                action: "hit",
+                name: "ضربة (وردة/تيك توك)",
+                desc: "تهتز البقرة وتتألم من الضربة",
+                testGift: "Rose"
+            },
+            {
                 gif: "cow-eat.gif",
-                emoji: "🍌",
-                name: "موزة / برسيم",
-                desc: "تأكل برسيم وموز وتنبسط",
+                action: "eat",
+                name: "أكل (موزة/برسيم)",
+                desc: "تنقز وتأكل برسيم وموز",
                 testGift: "Banana"
             },
             {
-                action: "pepper",
-                gif: "cow-pepper.gif",
-                emoji: "🌶️",
-                name: "فلفل حار",
-                desc: "تنصدم من الفلفل وتولّع حرارة",
-                testGift: "Hot Pepper"
+                gif: "cow-donut.gif",
+                action: "donut",
+                name: "دونات",
+                desc: "تنقز وتأكل دونات لذيذ",
+                testGift: "Donut"
             },
             {
-                action: "crown",
-                gif: "cow-crown.gif",
-                emoji: "👑",
-                name: "تاج ملكي",
-                desc: "تلبس تاج وتصير ملكة المزرعة",
-                testGift: "Little Crown"
+                gif: "cow-cry.gif",
+                action: "cry",
+                name: "بكاء (آيس كريم/قلوب)",
+                desc: "تبكي وتتحرك بحزن",
+                testGift: "Ice Cream"
             },
             {
-                action: "hug",
-                gif: "cow-hug.gif",
-                emoji: "💖",
-                name: "قلب / حنان",
-                desc: "لحظة حب وقلوب وتدلع",
-                testGift: "Heart"
-            },
-            {
-                action: "offer",
                 gif: "cow-offer.gif",
-                emoji: "🎁",
-                name: "هدية كبيرة",
-                desc: "تهديك برسيم وتدخل وضع أسطوري",
+                action: "offer",
+                name: "هدية كبيرة (فلفل/ملكي)",
+                desc: "تهدي برسيم وتدخل وضع أسطوري",
                 testGift: "Galaxy"
             }
         ];
 
         const ACTIONS = {
             hit:     { emoji: "💥", text: (u) => `${u} ضرب البقرة!`, speech: "آخ! لماذا ضربتني؟" },
-            eat:     { emoji: "🍀", text: (u) => `${u} أطعم البقرة برسيم طازج!`, speech: "أمممم! البرسيم لذيذ جداً، شكراً لك!" },
-            donut:   { emoji: "🍩", text: (u) => `${u} أطعم البقرة دونت لذيذ!`, speech: "أمممم! الدونت طري وحلو، شكراً!" },
-            banana:  { emoji: "🍌", text: (u) => `${u} أطعم البقرة موزة!`, speech: "أمممم! الموز لذيذ!" },
-            pepper:  { emoji: "🌶️", text: (u) => `${u} أعطاها فلفلاً حاراً!`, speech: "آآآه! حار جداً! ماء!" },
+            eat:     { emoji: "🍌", text: (u) => `${u} أطعم البقرة موزة/برسيم!`, speech: "أمممم! الموز والبرسيم لذيذ!" },
+            donut:   { emoji: "🍩", text: (u) => `${u} أطعم البقرة دونت!`, speech: "أمممم! الدونت طري وحلو!" },
             cry:     { emoji: "😭", text: (u) => `${u} جعل البقرة تبكي!`, speech: "بووو! أنا حزينة!" },
-            crown:   { emoji: "👑", text: (u) => `${u} ألبسها تاجاً!`, speech: "شكراً! أنا ملكة المزرعة!" },
-            hug:     { emoji: "💖", text: (u) => `${u} أعطاها حباً!`, speech: "أحبكم كثيراً يا أصدقاء!" },
-            offer:   { emoji: "🎁", text: (u) => `${u} أرسل هدية رائعة! البقرة تهديك برسيم!`, speech: "يا سلام! هدية خرافية! خذ هذا البرسيم هدية منك!" },
-            fever:   { emoji: "✨", text: (u) => `${u} أرسل هدية رائعة!`, speech: "يا سلام! هدية خرافية!" },
+            offer:   { emoji: "🎁", text: (u) => `${u} أرسل هدية رائعة! البقرة تهديك برسيم!`, speech: "يا سلام! هدية خرافية! خذ هذا البرسيم!" },
             generic: { emoji: "🎁", text: (u, g) => `${u} أرسل ${g || "هدية"}!`, speech: "شكراً جزيلاً على الهدية!" }
         };
 
@@ -382,15 +196,16 @@
             }
         };
 
-        // نعرض الـ 5 هدايا على اليسار، وإذا في GIF ناقص نرجعه للافتراضي بدل ما يختفي
+        // قائمة الهدايا بالصور الموجودة فعلاً
         function renderGiftGuide() {
-            giftGuideList.innerHTML = FIVE_GIFTS.map(item => `
+            const existing = GIFT_ITEMS.filter(item => availableAssets.length === 0 || availableAssets.includes(item.gif));
+            giftGuideList.innerHTML = existing.map(item => `
                 <div class="gift-guide-item" onclick="previewGift('${item.testGift}')">
-                    <div class="gg-top">
-                        <span class="gg-emoji">${item.emoji}</span>
-                        <span>${item.name}</span>
+                    <img class="gg-thumb" src="/assets/${item.gif}" alt="${item.name}" onerror="this.style.display='none'">
+                    <div class="gg-text">
+                        <span class="gg-name">${item.name}</span>
+                        <span class="gg-desc">${item.desc}</span>
                     </div>
-                    <div class="gg-desc">← ${item.desc}</div>
                 </div>
             `).join("");
         }
@@ -403,7 +218,7 @@
         function unlockAudio() {
             if ("speechSynthesis" in window) {
                 window.speechSynthesis.cancel();
-                const u = new SpeechSynthesisUtterance("الصوت شغال يا بطل");
+                const u = new SpeechSynthesisUtterance("الصوت شغال");
                 u.lang = "ar-SA";
                 u.volume = 0.01;
                 window.speechSynthesis.speak(u);
@@ -454,7 +269,7 @@
         }
 
         function playAction(action) {
-            const allowed = ["hit", "eat", "donut", "banana", "pepper", "cry", "crown", "hug", "offer", "fever", "generic"];
+            const allowed = ["hit", "eat", "donut", "cry", "offer", "generic"];
             if (!allowed.includes(action)) action = "generic";
 
             clearTimeout(eatTimer);
@@ -465,27 +280,20 @@
             let gifName = "cow-cry.gif";
             let duration = 1700;
 
-            if (action === "eat" || action === "banana") { gifName = "cow-eat.gif"; duration = 3500; }
+            if (action === "hit") { gifName = "cow-hit.gif"; duration = 1500; }
+            else if (action === "eat") { gifName = "cow-eat.gif"; duration = 3500; }
             else if (action === "donut") { gifName = "cow-donut.gif"; duration = 3500; }
-            else if (action === "offer") { gifName = "cow-offer.gif"; duration = 4000; }
-            else if (action === "hit") { gifName = "cow-hit.gif"; duration = 1500; }
-            else if (action === "pepper") { gifName = "cow-pepper.gif"; duration = 2000; }
-            else if (action === "crown") { gifName = "cow-crown.gif"; duration = 2500; }
-            else if (action === "hug") { gifName = "cow-hug.gif"; duration = 2500; }
             else if (action === "cry") { gifName = "cow-cry.gif"; duration = 2000; }
-            else if (action === "fever") { gifName = "cow-offer.gif"; duration = 4000; }
+            else if (action === "offer") { gifName = "cow-offer.gif"; duration = 4000; }
 
-            // إذا GIF ناقص، استخدم cow-cry.gif مع الحركة
             if (availableAssets.length > 0 && !availableAssets.includes(gifName)) {
                 gifName = "cow-cry.gif";
             }
 
             cowGif.src = `/assets/${gifName}`;
-            sceneWrap.classList.add(
-                action === "eat" || action === "banana" || action === "donut" ? "is-eating" : action
-            );
+            sceneWrap.classList.add(action === "eat" || action === "donut" ? "is-eating" : action);
 
-            flash.style.opacity = action === "crown" || action === "offer" || action === "fever" ? "0.35" : "0.12";
+            flash.style.opacity = action === "offer" ? "0.35" : "0.12";
             setTimeout(() => { flash.style.opacity = "0"; }, 110);
 
             eatTimer = setTimeout(() => {
@@ -544,23 +352,16 @@
         }
 
         function openLinkModal() {
-            modalStatus.textContent = currentUsername
-                ? `الحساب الحالي: @${currentUsername} (${currentState})`
-                : "ما في حساب مربوط حالياً";
+            modalStatus.textContent = currentUsername ? `الحساب الحالي: @${currentUsername} (${currentState})` : "ما في حساب مربوط حالياً";
             usernameInput.value = currentUsername || "";
             linkModal.classList.add("open");
         }
 
-        function closeLinkModal() {
-            linkModal.classList.remove("open");
-        }
+        function closeLinkModal() { linkModal.classList.remove("open"); }
 
         async function saveUsername() {
             const val = (usernameInput.value || "").trim().replace(/^@+/, "");
-            if (!val) {
-                modalStatus.textContent = "اكتب اسم اليوزر أول!";
-                return;
-            }
+            if (!val) { modalStatus.textContent = "اكتب اسم اليوزر أول!"; return; }
             modalStatus.textContent = "جاري الربط...";
             try {
                 const res = await fetch(`/api/set-user?username=${encodeURIComponent(val)}`, { method: "POST" });
@@ -574,9 +375,7 @@
                 } else {
                     modalStatus.textContent = data.error || "فشل الربط";
                 }
-            } catch (e) {
-                modalStatus.textContent = "خطأ بالاتصال بالسيرفر";
-            }
+            } catch (e) { modalStatus.textContent = "خطأ بالاتصال بالسيرفر"; }
         }
 
         function updateLinkButton() {
@@ -589,7 +388,7 @@
 
         sceneWrap.addEventListener("click", () => {
             unlockAudio();
-            playAction("hug");
+            playAction("cry");
             speakArabic("أحبكم كثيراً يا أصدقاء!");
         });
 
@@ -611,7 +410,6 @@
         function connect() {
             const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
             const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
-
             ws.onmessage = (event) => {
                 let data;
                 try { data = JSON.parse(event.data); } catch { return; }
@@ -624,7 +422,6 @@
                     updateLinkButton();
                 }
             };
-
             ws.onclose = () => setTimeout(connect, 2000);
             ws.onerror = () => ws.close();
         }
