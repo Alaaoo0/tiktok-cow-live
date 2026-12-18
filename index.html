@@ -73,12 +73,8 @@ width:145%;height:145%;max-width:none;
 object-fit:contain;pointer-events:none;
 filter:drop-shadow(0 12px 15px #51352e33)
 }
-.cow.is-eating .cow-image{visibility:hidden}
+.cow.is-eating .cow-image{display:none}
 .cow.is-eating .cow-eat-image{display:block}
-.cow-fallback{
-display:none;font-size:clamp(170px,34vw,360px);
-line-height:1;filter:drop-shadow(0 22px 20px #51352e55)
-}
 
 .cow.hit{animation:hit .65s ease}
 .cow.pepper{animation:pepper .45s 4}
@@ -162,8 +158,7 @@ gap:7px;z-index:20
 }
 .comment{
 background:#352034cc;border-radius:20px;padding:7px 14px;
-font-size:clamp(12px,2vw,20px);font-weight:700;
-animation:alertIn .3s ease
+font-size:clamp(12px,2vw,20px);font-weight:700
 }
 .stats{
 position:absolute;top:16%;right:3%;z-index:10;
@@ -205,7 +200,7 @@ font-size:13px
 
 <div class="gift-menu">
 <div class="gift-item">🌹 اضرب البقرة</div>
-<div class="gift-item">🍌 أكل</div>
+<div class="gift-item">🍀 أكل برسيم</div>
 <div class="gift-item">🌶️ فلفل حار</div>
 <div class="gift-item">👑 تاج</div>
 <div class="gift-item">😭 بكاء</div>
@@ -218,9 +213,8 @@ font-size:13px
 
 <div class="cow-area">
 <div id="cow" class="cow">
-<img class="cow-image" src="assets/cow.png" alt="البقرة">
-<img class="cow-eat-image" src="assets/cow-eat.gif" alt="البقرة تأكل">
-<span class="cow-fallback">🐮</span>
+<img class="cow-image" src="/assets/cow.png" alt="البقرة">
+<img class="cow-eat-image" src="/assets/cow-eat.gif" alt="البقرة تأكل البرسيم">
 </div>
 </div>
 
@@ -235,7 +229,6 @@ font-size:13px
 const cow=document.getElementById("cow");
 const cowImage=document.querySelector(".cow-image");
 const cowEatImage=document.querySelector(".cow-eat-image");
-const cowFallback=document.querySelector(".cow-fallback");
 const alerts=document.getElementById("alerts");
 const comments=document.getElementById("comments");
 const effects=document.getElementById("effects");
@@ -253,18 +246,12 @@ let totalShares=0;
 let eatTimer=null;
 let speechEnabled=true;
 
-cowImage.addEventListener("load",()=>{
-cowImage.style.display="block";
-cowFallback.style.display="none";
-});
-
 cowImage.addEventListener("error",()=>{
-cowImage.style.display="none";
-cowFallback.style.display="block";
+console.error("تعذر تحميل صورة البقرة الأساسية");
 });
 
 cowEatImage.addEventListener("error",()=>{
-console.error("لم يتم العثور على assets/cow-eat.gif");
+console.error("تعذر تحميل صورة GIF الأكل");
 });
 
 const ACTIONS={
@@ -274,14 +261,14 @@ text:(u)=>`${u} ضرب البقرة!`,
 speech:"آخ! ضربتني!"
 },
 eat:{
-emoji:"🍌",
-text:(u,g)=>`${u} أطعم البقرة ${g}!`,
-speech:"مممم! أكل لذيذ!"
+emoji:"🍀",
+text:(u,g)=>`${u} أطعم البقرة برسيم!`,
+speech:"مممم! البرسيم لذيذ!"
 },
 banana:{
-emoji:"🍌",
-text:(u,g)=>`${u} أطعم البقرة ${g}!`,
-speech:"مممم! أكل لذيذ!"
+emoji:"🍀",
+text:(u,g)=>`${u} أطعم البقرة برسيم!`,
+speech:"مممم! البرسيم لذيذ!"
 },
 pepper:{
 emoji:"🌶️",
@@ -336,13 +323,10 @@ window.speechSynthesis.speak(utterance);
 
 function showEffect(emoji){
 effects.innerHTML="";
-
 const item=document.createElement("div");
 item.className="effect";
 item.textContent=emoji;
-
 effects.appendChild(item);
-
 setTimeout(()=>item.remove(),1300);
 }
 
@@ -359,11 +343,11 @@ cow.className="cow";
 void cow.offsetWidth;
 
 if(action==="eat"||action==="banana"){
-cowEatImage.src="assets/cow-eat.gif?play="+Date.now();
+cowEatImage.src="/assets/cow-eat.gif?play="+Date.now();
 cow.classList.add("is-eating");
 
 eatTimer=setTimeout(()=>{
-cow.className="cow";
+cow.classList.remove("is-eating");
 },3500);
 
 }else{
@@ -381,7 +365,6 @@ function addAlert(text){
 const div=document.createElement("div");
 div.className="alert";
 div.textContent=text;
-
 alerts.appendChild(div);
 
 while(alerts.children.length>5){
@@ -395,7 +378,6 @@ function addComment(user,text){
 const div=document.createElement("div");
 div.className="comment";
 div.textContent=`${user}: ${text}`;
-
 comments.appendChild(div);
 
 while(comments.children.length>5){
@@ -455,7 +437,6 @@ addComment(data.user||"مشاهد",data.text||"");
 if(data.type==="stats"){
 totalDiamonds=Number(data.diamonds||0);
 diamondsElement.textContent=totalDiamonds.toLocaleString("ar");
-
 viewersElement.textContent=Number(data.viewers||0).toLocaleString("ar");
 likesElement.textContent=Number(data.likes||0).toLocaleString("ar");
 }
@@ -471,9 +452,7 @@ likesElement.textContent=Number(data.total||0).toLocaleString("ar");
 if(data.type==="follow"){
 totalFollows++;
 followsElement.textContent=totalFollows.toLocaleString("ar");
-
 const user=data.user||"مشاهد";
-
 addAlert("➕ "+user+" بدأ بمتابعة الحساب!");
 speakArabic("شكراً على المتابعة");
 }
@@ -481,9 +460,7 @@ speakArabic("شكراً على المتابعة");
 if(data.type==="share"){
 totalShares+=Math.max(1,Number(data.count||1));
 sharesElement.textContent=totalShares.toLocaleString("ar");
-
 const user=data.user||"مشاهد";
-
 addAlert("🔄 "+user+" شارك البث!");
 speakArabic("شكراً على المشاركة");
 }
@@ -515,6 +492,5 @@ window.speechSynthesis.getVoices();
 connect();
 });
 </script>
-
 </body>
 </html>
