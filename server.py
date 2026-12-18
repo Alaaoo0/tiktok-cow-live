@@ -8,7 +8,15 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse
 from TikTokLive import TikTokLiveClient
-from TikTokLive.events import CommentEvent, ConnectEvent, GiftEvent
+from TikTokLive.events import (
+    CommentEvent,
+    ConnectEvent,
+    GiftEvent,
+    LikeEvent,
+    RoomUserSeqEvent,
+    FollowEvent,
+    ShareEvent,
+)
 
 load_dotenv()
 
@@ -22,30 +30,24 @@ GIFT_ACTIONS = {
     "tiktok": "hit",
     "finger heart": "hit",
     "boxing gloves": "hit",
-
     "banana": "eat",
     "doughnut": "eat",
     "donut": "eat",
     "ice cream": "eat",
     "corn": "eat",
-
     "hot pepper": "pepper",
     "pepper": "pepper",
     "chili": "pepper",
-
     "crown": "crown",
     "little crown": "crown",
-
     "cry": "cry",
     "tears": "cry",
-
     "hand hearts": "hug",
     "heart": "hug",
     "love you": "hug",
     "hugs": "hug",
     "kisses": "hug",
     "friendship necklace": "hug",
-
     "galaxy": "fever",
     "universe": "fever",
     "lion": "fever",
@@ -71,11 +73,16 @@ GIFT_DIAMONDS = {
 
 clients = set()
 leaderboard = {}
+
 viewer_count = 0
 total_diamonds = 0
+total_likes = 0
 
 
 def safe_user_name(user):
+    if user is None:
+        return "مشاهد"
+
     return (
         getattr(user, "nickname", None)
         or getattr(user, "unique_id", None)
@@ -85,9 +92,14 @@ def safe_user_name(user):
 
 def safe_avatar(user):
     try:
+        if user is None:
+            return ""
+
         avatar_thumb = getattr(user, "avatar_thumb", None)
         urls = getattr(avatar_thumb, "url_list", None) or []
+
         return str(urls[0]) if urls else ""
+
     except Exception:
         return ""
 
@@ -139,6 +151,15 @@ async def broadcast(data):
         clients.discard(ws)
 
 
+async def broadcast_stats():
+    await broadcast({
+        "type": "stats",
+        "diamonds": total_diamonds,
+        "viewers": viewer_count,
+        "likes": total_likes,
+    })
+
+
 def gift_action(gift_name):
     normalized = (gift_name or "").strip().lower()
     return GIFT_ACTIONS.get(normalized, "generic")
@@ -165,6 +186,92 @@ if client:
             "user": getattr(event, "unique_id", ""),
         })
 
+
+    @client.on(RoomUserSeqEvent)
+    async def on_viewers(event: RoomUserSeqEvent):
+        global viewer_count
+
+        try:
+            viewer_count = max(0, int(event.total or 0))
+
+            await broadcast({
+                "type": "viewers",
+                "count": viewer_count,
+            })
+
+            await broadcast_stats()
+
+            print(f"[VIEWERS] {viewer_count}", flush=True)
+
+        except Exception as error:
+            print(f"[VIEWERS ERROR] {error}", flush=True)
+
+
+    @client.on(LikeEvent)
+    async def on_like(event: LikeEvent):
+        global total_likes
+
+        try:
+            # TikTok يرسل مجموع اللايكات التراكمي.
+            current_total = int(event.total or 0)
+
+            if current_total >= total_likes:
+                total_likes = current_total
+            else:
+                total_likes += max(0, int(event.count or 0))
+
+            await broadcast({
+                "type": "likes",
+                "count": int(event.count or 0),
+                "total": total_likes,
+                "user": safe_user_name(getattr(event, "user", None)),
+            })
+
+            await broadcast_stats()
+
+            print(
+                f"[LIKES] +{event.count}, total={total_likes}",
+                flush=True,
+            )
+
+        except Exception as error:
+            print(f"[LIKES ERROR] {error}", flush=True)
+
+
+    @client.on(FollowEvent)
+    async def on_follow(event: FollowEvent):
+        try:
+            user = safe_user_name(getattr(event, "user", None))
+
+            await broadcast({
+                "type": "follow",
+                "user": user,
+            })
+
+            print(f"[FOLLOW] {user}", flush=True)
+
+        except Exception as error:
+            print(f"[FOLLOW ERROR] {error}", flush=True)
+
+
+    @client.on(ShareEvent)
+    async def on_share(event: ShareEvent):
+        try:
+            user = safe_user_name(getattr(event, "user", None))
+            count = max(1, int(getattr(event, "users_joined", 1) or 1))
+
+            await broadcast({
+                "type": "share",
+                "user": user,
+                "count": count,
+            })
+
+            print(f"[SHARE] {user}", flush=True)
+
+        except Exception as error:
+            print(f"[SHARE ERROR] {error}", flush=True)
+
+
     @client.on(GiftEvent)
     async def on_gift(event: GiftEvent):
         global total_diamonds
@@ -175,8 +282,6 @@ if client:
             if gift is None:
                 return
 
-            # لا نعالج أحداث الستريك الوسيطة.
-            # نعالج الحدث النهائي حتى لا نكرر احتساب الهدية.
             streakable = bool(getattr(gift, "streakable", False))
             streaking = bool(getattr(event, "streaking", False))
 
@@ -227,10 +332,7 @@ if client:
                 "top": get_top_leaderboard(),
             })
 
-            await broadcast({
-                "type": "stats",
-                "diamonds": total_diamonds,
-            })
+            await broadcast_stats()
 
             print(
                 f"[GIFT] {user}: {name} x{count} "
@@ -241,11 +343,16 @@ if client:
         except Exception as error:
             print(f"[GIFT ERROR] {error}", flush=True)
 
+
     @client.on(CommentEvent)
     async def on_comment(event: CommentEvent):
         try:
             user = safe_user_name(getattr(event, "user", None))
-            comment = getattr(event, "comment", "") or ""
+            comment = (
+                getattr(event, "content", None)
+                or getattr(event, "comment", "")
+                or ""
+            )
 
             await broadcast({
                 "type": "comment",
@@ -287,6 +394,7 @@ async def lifespan(app: FastAPI):
 
     if client:
         task = asyncio.create_task(live_runner())
+
         print(
             f"[LIVE] Listening to @{TIKTOK_USERNAME}",
             flush=True,
@@ -333,6 +441,8 @@ async def health():
         "connected_clients": len(clients),
         "leaderboard_users": len(leaderboard),
         "diamonds": total_diamonds,
+        "viewers": viewer_count,
+        "likes": total_likes,
     }
 
 
@@ -357,6 +467,8 @@ async def websocket_endpoint(ws: WebSocket):
         await ws.send_text(json.dumps({
             "type": "stats",
             "diamonds": total_diamonds,
+            "viewers": viewer_count,
+            "likes": total_likes,
         }, ensure_ascii=False))
 
         while True:
@@ -409,10 +521,7 @@ async def test_gift(
         "top": get_top_leaderboard(),
     })
 
-    await broadcast({
-        "type": "stats",
-        "diamonds": total_diamonds,
-    })
+    await broadcast_stats()
 
     return {
         "sent": gift_name,
@@ -450,10 +559,7 @@ async def test_reset():
         "top": [],
     })
 
-    await broadcast({
-        "type": "stats",
-        "diamonds": 0,
-    })
+    await broadcast_stats()
 
     return {
         "reset": True,
@@ -468,3 +574,4 @@ if __name__ == "__main__":
         host="0.0.0.0",
         port=int(os.getenv("PORT", "8000")),
     )
+    
