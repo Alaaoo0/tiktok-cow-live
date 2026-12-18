@@ -1,33 +1,307 @@
-function playAction(action) {
-    const allowed = ["hit", "eat", "banana", "pepper", "cry", "crown", "hug", "fever", "generic"];
-    if (!allowed.includes(action)) action = "generic";
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikTok Cow Overlay</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: transparent; /* مهم جداً لـ OBS لكي تكون الخلفية شفافة */
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            height: 100vh;
+        }
 
-    clearTimeout(eatTimer);
-    
-    // 1. إعادة البقرة لوضع البكاء الافتراضي دائماً قبل أي حركة جديدة
-    cow.className = "cow";
-    cow.src = "/assets/cow-cry.png"; // <-- تأكد أن هذا هو اسم صورة البكاء
-    void cow.offsetWidth; // حيلة لإعادة تشغيل الأنيميشن في المتصفح
+        .cow-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin-bottom: 20px;
+        }
 
-    // 2. إذا كانت الهدية برسيم (أو موز)، شغل أنيميشن الأكل
-    if (action === "eat" || action === "banana") {
-        cow.src = "/assets/cow-eat.gif"; // <-- صورة الأكل
-        cow.classList.add("is-eating");
+        .cow {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: transform 0.3s ease;
+        }
 
-        // بعد 3.5 ثانية، عُد لصورة البكاء الافتراضية
-        eatTimer = setTimeout(() => {
-            cow.classList.remove("is-eating");
-            cow.src = "/assets/cow-cry.png"; 
-        }, 3500);
+        /* حركات الأنيميشن */
+        .cow.hit { animation: shake 0.4s; }
+        .cow.is-eating { animation: bounce 0.6s; }
+        .cow.pepper { animation: spicy 0.35s 4; }
+        .cow.crown { animation: crown 0.8s; }
+        .cow.hug { animation: gentle 1.2s ease-in-out; }
 
-    } else {
-        // باقي الحركات (مثل الضرب أو التاج)
-        cow.classList.add(action);
-        eatTimer = setTimeout(() => {
+        @keyframes shake {
+            0%, 100% { transform: translateX(0) rotate(0); }
+            25% { transform: translateX(-20px) rotate(-8deg); }
+            75% { transform: translateX(20px) rotate(8deg); }
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-30px) scale(1.05); }
+        }
+        @keyframes spicy {
+            0%, 100% { transform: translateX(0) rotate(0); filter: drop-shadow(0 0 0 transparent); }
+            50% { transform: translateX(0) rotate(5deg); filter: hue-rotate(-40deg) saturate(2.5) drop-shadow(0 0 20px #ff3b3b); }
+        }
+        @keyframes crown {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); filter: drop-shadow(0 0 30px gold); }
+        }
+        @keyframes gentle {
+            0%, 100% { transform: rotate(0); }
+            50% { transform: rotate(6deg) scale(1.05); }
+        }
+
+        .alerts-container {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            pointer-events: none;
+        }
+
+        .alert {
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-align: center;
+            animation: fadeInOut 6s forwards;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(-20px); }
+            10% { opacity: 1; transform: translateY(0); }
+            80% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-20px); }
+        }
+
+        .effect {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3rem;
+            animation: floatUp 1.3s forwards;
+            pointer-events: none;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-100px) scale(1.5); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="alerts-container" id="alerts"></div>
+
+    <div class="cow-container">
+        <div id="effects"></div>
+        <!-- الصورة الافتراضية هي البقرة تبكي -->
+        <img id="cow" class="cow" src="/assets/cow-cry.png" alt="Cow">
+    </div>
+
+    <script>
+        const cow = document.getElementById("cow");
+        const alerts = document.getElementById("alerts");
+        const effects = document.getElementById("effects");
+        
+        let eatTimer = null;
+        let speechEnabled = true;
+
+        const ACTIONS = {
+            hit: {
+                emoji: "💥",
+                text: (u) => `${u} ضرب البقرة!`,
+                speech: "آخ! لماذا ضربتني؟"
+            },
+            eat: {
+                emoji: "🍀",
+                text: (u, g) => `${u} أطعم البقرة برسيم طازج!`,
+                speech: "أمممم! البرسيم لذيذ جداً، شكراً لك!"
+            },
+            banana: {
+                emoji: "🍌",
+                text: (u, g) => `${u} أطعم البقرة موزة!`,
+                speech: "أمممم! الموز لذيذ!"
+            },
+            pepper: {
+                emoji: "🌶️",
+                text: (u) => `${u} أعطاها فلفلاً حاراً!`,
+                speech: "آآآه! حار جداً! ماء!"
+            },
+            cry: {
+                emoji: "😭",
+                text: (u) => `${u} جعل البقرة تبكي!`,
+                speech: "بووو! أنا حزينة!"
+            },
+            crown: {
+                emoji: "👑",
+                text: (u) => `${u} ألبسها تاجاً!`,
+                speech: "شكراً! أنا ملكة المزرعة!"
+            },
+            hug: {
+                emoji: "💖",
+                text: (u) => `${u} أعطاها حباً!`,
+                speech: "أحبكم كثيراً يا أصدقاء!"
+            },
+            fever: {
+                emoji: "✨",
+                text: (u) => `${u} أرسل هدية رائعة!`,
+                speech: "يا سلام! هدية خرافية!"
+            },
+            generic: {
+                emoji: "🎁",
+                text: (u, g) => `${u} أرسل ${g || "هدية"}!`,
+                speech: "شكراً جزيلاً على الهدية!"
+            }
+        };
+
+        function speakArabic(text) {
+            if (!speechEnabled || !("speechSynthesis" in window)) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = "ar-SA";
+            utterance.rate = 0.9;
+            utterance.pitch = 1.1;
+            utterance.volume = 1;
+            
+            const voices = window.speechSynthesis.getVoices();
+            const arabicVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ar"));
+            if (arabicVoice) utterance.voice = arabicVoice;
+            
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function showEffect(emoji) {
+            effects.innerHTML = "";
+            const item = document.createElement("div");
+            item.className = "effect";
+            item.textContent = emoji;
+            effects.appendChild(item);
+            setTimeout(() => item.remove(), 1300);
+        }
+
+        function playAction(action) {
+            const allowed = ["hit", "eat", "banana", "pepper", "cry", "crown", "hug", "fever", "generic"];
+            if (!allowed.includes(action)) action = "generic";
+
+            clearTimeout(eatTimer);
+            
+            // 1. إعادة البقرة لوضع البكاء الافتراضي دائماً قبل أي حركة جديدة
             cow.className = "cow";
-            cow.src = "/assets/cow-cry.png"; // العودة للبكاء بعد أي حركة أخرى أيضاً
-        }, 1700);
-    }
+            cow.src = "/assets/cow-cry.png"; 
+            void cow.offsetWidth; // حيلة برمجية لإعادة تشغيل الأنيميشن في المتصفح
 
-    showEffect(ACTIONS[action].emoji);
-}
+            // 2. إذا كانت الهدية برسيم (أو موز)، شغل أنيميشن الأكل
+            if (action === "eat" || action === "banana") {
+                cow.src = "/assets/cow-eat.gif"; 
+                cow.classList.add("is-eating");
+
+                // بعد 3.5 ثانية، عُد لصورة البكاء الافتراضية
+                eatTimer = setTimeout(() => {
+                    cow.classList.remove("is-eating");
+                    cow.src = "/assets/cow-cry.png"; 
+                }, 3500);
+
+            } else {
+                // باقي الحركات الأخرى
+                cow.classList.add(action);
+                eatTimer = setTimeout(() => {
+                    cow.className = "cow";
+                    cow.src = "/assets/cow-cry.png"; // العودة للبكاء بعد أي حركة أخرى أيضاً
+                }, 1700);
+            }
+
+            showEffect(ACTIONS[action].emoji);
+        }
+
+        function addAlert(text) {
+            const div = document.createElement("div");
+            div.className = "alert";
+            div.textContent = text;
+            alerts.appendChild(div);
+
+            while (alerts.children.length > 5) {
+                alerts.firstElementChild.remove();
+            }
+
+            setTimeout(() => {
+                if (div.parentNode) div.remove();
+            }, 6500);
+        }
+
+        function handleGift(data) {
+            const action = ACTIONS[data.action] ? data.action : "generic";
+            const user = data.user || "مشاهد";
+            const gift = data.gift || "هدية";
+            const count = Math.max(1, Number(data.count || 1));
+
+            const label = ACTIONS[action].text(user, gift);
+
+            addAlert(`${ACTIONS[action].emoji} ${label}` + (count > 1 ? ` × ${count}` : ""));
+            playAction(action);
+            speakArabic(`${user} أرسل ${gift}. ${ACTIONS[action].speech}`);
+        }
+
+        function connect() {
+            const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+            const ws = new WebSocket(wsUrl);
+
+            ws.onmessage = (event) => {
+                let data;
+                try {
+                    data = JSON.parse(event.data);
+                } catch (error) {
+                    console.error("Invalid message", error);
+                    return;
+                }
+
+                if (data.type === "gift") {
+                    handleGift(data);
+                } else if (data.type === "comment") {
+                    console.log("Comment:", data.user, data.text);
+                }
+            };
+
+            ws.onclose = () => {
+                console.log("Disconnected, reconnecting...");
+                setTimeout(connect, 2000);
+            };
+
+            ws.onerror = (error) => {
+                console.error("WebSocket error:", error);
+                ws.close();
+            };
+        }
+
+        // بدء الاتصال
+        connect();
+        
+        // تحميل الأصوات مسبقاً في المتصفح
+        if ("speechSynthesis" in window) {
+            window.speechSynthesis.getVoices();
+        }
+    </script>
+</body>
+</html>
