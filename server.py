@@ -35,26 +35,33 @@ app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
 
 
 # ---------- Gift -> Action Mapping ----------
-def decide_action(gift_name: str, diamond_count: int = 1) -> str:
+def decide_action(gift_name: str, single_diamonds: int = 1, total_diamonds: int = 1) -> str:
     name = (gift_name or "").lower()
 
+    # 1) دونات
     if "donut" in name or "دونات" in name or "doughnut" in name:
         return "donut"
 
+    # 2) ضربة / تيك توك
     if any(k in name for k in ["slap", "hit", "tiktok", "ضربة", "تيك توك", "صفع"]):
         return "hit"
 
+    # 3) قلوب / آيس كريم -> بكاء
     if any(k in name for k in ["heart", "ice", "قلب", "قلوب", "آيس", "ايس", "كريم", "حب"]):
         return "cry"
 
+    # 4) الهدايا الغالية فقط -> عرض أسطوري (بدون الفليفلة)
+    # التاج (Crown) ~ 199/500/1499، المجرة (Galaxy) = 1000
+    if any(k in name for k in ["crown", "galaxy", "diamond", "planet", "star", "تاج", "مجرة", "الماس", "ألماس", "كوكب", "نجمة"]):
+        return "offer"
+    if single_diamonds >= 500:
+        return "offer"
+
+    # 5) وردة / موزة / برسيم -> أكل
     if any(k in name for k in ["rose", "banana", "clover", "flower", "وردة", "موزة", "موز", "برسيم", "زهرة"]):
         return "eat"
 
-    if any(k in name for k in ["pepper", "crown", "galaxy", "فلفل", "تاج", "مجرة", "أسطوري"]):
-        return "offer"
-
-    if diamond_count >= 100:
-        return "offer"
+    # أي هدية ثانية (ومنها الفليفلة) -> أكل عادي
     return "eat"
 
 
@@ -88,9 +95,6 @@ def _create_tiktok_client(username: str):
     for kwargs in attempts:
         try:
             return TikTokLiveClient(**kwargs)
-        except TypeError as e:
-            last_err = e
-            continue
         except Exception as e:
             last_err = e
             continue
@@ -139,11 +143,11 @@ def start_tiktok_client(username: str):
 
             gift = event.gift
             gift_name = getattr(gift, "name", "Gift")
-            diamonds = getattr(gift, "diamond_count", 1) or 1
+            single_diamonds = max(1, getattr(gift, "diamond_count", 1) or 1)
             repeat_count = getattr(event, "repeat_count", 1) or 1
-            total_diamonds = max(1, diamonds * repeat_count)
+            total_diamonds = max(1, single_diamonds * repeat_count)
 
-            action = decide_action(gift_name, total_diamonds)
+            action = decide_action(gift_name, single_diamonds, total_diamonds)
 
             update_leaderboard(nickname or unique_id, avatar, total_diamonds)
             push_event({
@@ -261,6 +265,24 @@ async def api_config_post(request: Request):
 @app.post("/api/set-user")
 async def api_set_user(request: Request):
     return await api_config_post(request)
+
+
+# ✅ تجربة هدية وهمية تمر بنفس منطق الهدايا الحقيقية
+@app.get("/api/test-gift")
+async def api_test_gift(gift: str = "Galaxy", diamonds: int = 1000, user: str = "مشاهد تجريبي", repeat: int = 1):
+    single = max(1, diamonds)
+    total = max(1, single * max(1, repeat))
+    action = decide_action(gift, single, total)
+    update_leaderboard(user, "", total)
+    push_event({
+        "type": "gift",
+        "action": action,
+        "gift": gift,
+        "user": user,
+        "diamonds": total,
+        "repeatCount": repeat
+    })
+    return {"ok": True, "gift": gift, "diamonds": total, "action": action}
 
 
 @app.get("/api/health")
