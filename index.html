@@ -11,27 +11,31 @@
         html, body { width: 100vw; height: 100dvh; overflow: hidden; background: #000; position: relative; }
         body.clean { cursor: none; }
 
-        .scene-wrap { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 1; overflow: hidden; background: #000; }
-        #idleCanvas, #actionImg {
-            position: absolute; inset: 0; width: 100%; height: 100%;
-            object-fit: cover; object-position: center center; display: block;
-        }
-        #actionImg { display: none; }
+        .scene-wrap { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 1; overflow: hidden; background: #12080c; }
 
-        /* الصورة الثابتة وقت الانتظار، وأول ما تيجي هدية تتحرك الصورة بقوة */
-        .scene-wrap.playing.eat { animation: bounceEat 0.6s ease 3; }
-        .scene-wrap.playing.donut { animation: bounceEat 0.6s ease 3; }
-        .scene-wrap.playing.offer { animation: royalPulse 0.8s ease 3; }
-        .scene-wrap.playing.cry { animation: gentleCry 1s ease-in-out 2; }
-        .scene-wrap.playing.hit { animation: shakeHit 0.45s ease 3; }
+        /* الصورة الحية GIF مباشرة بدون Canvas */
+        #cowGif {
+            width: 100%; height: 100%;
+            object-fit: cover; object-position: center center;
+            display: block;
+            transition: filter .2s ease;
+            filter: brightness(.98) contrast(1.04) saturate(1.06);
+        }
+
+        /* حركات واضحة وقت كل هدية */
+        .scene-wrap.act-hit   { animation: shakeHit 0.42s ease 3; }
+        .scene-wrap.act-eat   { animation: bounceEat 0.55s ease 3; }
+        .scene-wrap.act-donut { animation: bounceEat 0.55s ease 3; }
+        .scene-wrap.act-cry   { animation: gentleCry 0.9s ease-in-out 2; }
+        .scene-wrap.act-offer { animation: royalPulse 0.75s ease 3; }
 
         @keyframes bounceEat {
             0%,100% { transform: translateY(0) scale(1); }
-            45% { transform: translateY(-22px) scale(1.05); }
+            45% { transform: translateY(-24px) scale(1.05); }
         }
         @keyframes royalPulse {
             0%,100% { transform: scale(1); filter: brightness(1); }
-            50% { transform: scale(1.08); filter: brightness(1.18) drop-shadow(0 0 45px #ffd700); }
+            50% { transform: scale(1.09); filter: brightness(1.2) drop-shadow(0 0 45px #ffd700); }
         }
         @keyframes gentleCry {
             0%,100% { transform: scale(1) rotate(0); }
@@ -48,13 +52,13 @@
             background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, transparent 18%, transparent 75%, rgba(0,0,0,.55) 100%);
         }
 
-        /* شريط الحالة فوق */
+        /* شريط حالة صغير تحت اللوحة يمين بدون ما يغطي شي */
         .status-pill {
-            position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
-            z-index: 27; padding: 5px 12px; border-radius: 20px;
-            background: rgba(0,0,0,.72); color: #fff; font-size: clamp(10px, 1.8vw, 13px);
-            font-weight: 900; border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(6px);
-            white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+            position: absolute; top: 108px; right: 10px;
+            z-index: 27; padding: 4px 10px; border-radius: 14px;
+            background: rgba(0,0,0,.78); color: #fff; font-size: clamp(9px, 1.6vw, 12px);
+            font-weight: 800; border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(6px);
+            max-width: 44%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
         /* قائمة الهدايا يسار */
@@ -75,8 +79,8 @@
         .gift-guide-item:last-child { margin-bottom: 0; }
         .gift-guide-item:active { transform: scale(.97); background: rgba(255,80,130,.35); }
         .gg-thumb {
-            width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
-            border: 1px solid rgba(255,255,255,.25); background: #000;
+            width: 38px; height: 38px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
+            border: 1px solid rgba(255,255,255,.25); background: #111;
         }
         .gg-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
         .gg-name { font-size: clamp(10px, 1.9vw, 13px); font-weight: 900; color: #ffe28a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -84,7 +88,7 @@
 
         /* Leaderboard يمين */
         .leaderboard-box {
-            position: absolute; top: 12px; right: 10px; z-index: 24; width: 40%; max-width: 250px;
+            position: absolute; top: 12px; right: 10px; z-index: 24; width: 42%; max-width: 260px;
             background: linear-gradient(160deg, rgba(35,18,26,.86), rgba(15,8,12,.92));
             backdrop-filter: blur(8px); border-radius: 16px; padding: 7px 10px;
             border: 1px solid rgba(255,215,107,.45); box-shadow: 0 10px 25px rgba(0,0,0,.5); color: #fff;
@@ -105,50 +109,21 @@
         .lb-diamonds { color: #7df9ff; font-weight: 900; font-size: .9em; flex-shrink: 0; }
         .gg-empty { font-size: 11px; opacity: .65; text-align: center; padding: 5px 0; }
 
-        /* التنبيهات */
         .alerts-container {
-            position: absolute; bottom: 26%; right: 10px; width: 56%; z-index: 26;
+            position: absolute; bottom: 24%; right: 10px; width: 56%; z-index: 26;
             display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 7px; pointer-events: none;
         }
         .alert {
             background: linear-gradient(90deg, rgba(255,45,110,.95), rgba(45,15,45,.95));
             color: #fff; padding: 8px 16px; border-radius: 25px;
             font-size: clamp(12px, 2.2vw, 18px); font-weight: 900; text-align: center;
-            animation: fadeInOut 6s forwards; box-shadow: 0 6px 20px rgba(0,0,0,.55); border: 2px solid #ffd86b;
+            animation: fadeInOut 5.5s forwards; box-shadow: 0 6px 20px rgba(0,0,0,.55); border: 2px solid #ffd86b;
         }
         @keyframes fadeInOut {
             0% { opacity: 0; transform: translateY(15px); }
             10% { opacity: 1; transform: translateY(0); }
             80% { opacity: 1; transform: translateY(0); }
             100% { opacity: 0; transform: translateY(15px); }
-        }
-
-        /* إيموجي/حركة الهدية الكبيرة وسط الشاشة */
-        .action-visual {
-            position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%);
-            z-index: 28; pointer-events: none; display: none; text-align: center;
-        }
-        .action-visual.show { display: block; animation: popAction 2.2s ease forwards; }
-        .action-emoji {
-            font-size: clamp(90px, 24vw, 190px); line-height: 1;
-            filter: drop-shadow(0 12px 25px rgba(0,0,0,.75));
-            animation: spinEat 1.1s ease infinite;
-        }
-        .action-label {
-            margin-top: 6px; font-size: clamp(16px, 4vw, 28px); font-weight: 900; color: #fff;
-            background: rgba(0,0,0,.72); padding: 6px 18px; border-radius: 25px;
-            border: 2px solid #ffd86b; display: inline-block;
-            text-shadow: 0 2px 6px #000;
-        }
-        @keyframes popAction {
-            0% { opacity: 0; transform: translate(-50%, -40%) scale(.4); }
-            15% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
-            80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-            100% { opacity: 0; transform: translate(-50%, -60%) scale(.85); }
-        }
-        @keyframes spinEat {
-            0%,100% { transform: rotate(-8deg) scale(1); }
-            50% { transform: rotate(8deg) scale(1.12); }
         }
 
         .comments {
@@ -203,31 +178,26 @@
 </head>
 <body>
 
+    <!-- الصورة الحية GIF مباشرة -->
     <div id="sceneWrap" class="scene-wrap">
-        <!-- صورة ثابتة وقت الانتظار -->
-        <canvas id="idleCanvas"></canvas>
-        <!-- صورة متحركة تظهر بس وقت الهدية -->
-        <img id="actionImg" alt="Action">
+        <img id="cowGif" alt="Cow">
     </div>
     <div class="overlay-vignette"></div>
     <div class="flash" id="flash"></div>
 
-    <div id="statusPill" class="status-pill">جاري التحميل...</div>
-
+    <!-- قائمة الهدايا يسار (تتولد تلقائياً من ملفات assets الموجودة) -->
     <div class="gift-guide">
         <div class="gift-guide-title">🎁 الهدايا وشو تعمل بالبقرة</div>
-        <div id="giftGuideList"></div>
+        <div id="giftGuideList"><div class="gg-empty">جاري تحميل الصور...</div></div>
     </div>
 
+    <!-- أقوى الداعمين يمين -->
     <div class="leaderboard-box">
         <div class="lb-title"><span>🏆 أقوى الداعمين</span><span>💎</span></div>
         <div id="lbList"><div class="gg-empty">لسا ما في هدايا...</div></div>
     </div>
 
-    <div id="actionVisual" class="action-visual">
-        <div id="actionEmoji" class="action-emoji">🍌</div>
-        <div id="actionLabel" class="action-label">البقرة تأكل!</div>
-    </div>
+    <div id="statusPill" class="status-pill">جاري التحميل...</div>
 
     <div class="alerts-container" id="alerts"></div>
     <div class="comments" id="comments"></div>
@@ -254,11 +224,7 @@
 
     <script>
         const sceneWrap = document.getElementById("sceneWrap");
-        const idleCanvas = document.getElementById("idleCanvas");
-        const actionImg = document.getElementById("actionImg");
-        const actionVisual = document.getElementById("actionVisual");
-        const actionEmoji = document.getElementById("actionEmoji");
-        const actionLabel = document.getElementById("actionLabel");
+        const cowGif = document.getElementById("cowGif");
         const alerts = document.getElementById("alerts");
         const comments = document.getElementById("comments");
         const flash = document.getElementById("flash");
@@ -281,144 +247,140 @@
         let lastEventId = 0;
         const processedIds = new Set();
 
-        // خريطة الـ GIFات حسب الموجود بمجلد assets
-        const ACTION_GIF_MAP = {
-            hit: "cow-hit.gif",
-            eat: "cow-eat.gif",
-            donut: "cow-donut.gif",
-            cry: "cow-cry.gif",
-            offer: "cow-offer.gif"
-        };
-
+        // وصف للهدايا حسب نوع الـ GIF
         const ACTION_META = {
-            hit:   { emoji: "💥", label: "ضربة قوية!",        speech: "آخ! ليش ضربتني؟",         cls: "hit" },
-            eat:   { emoji: "🍌🍀", label: "البقرة تأكل!",     speech: "أمممم! لذيذ جداً، شكراً!", cls: "eat" },
-            donut: { emoji: "🍩", label: "دونات لذيذ!",       speech: "أمممم! الدونت طري وحلو!", cls: "donut" },
-            cry:   { emoji: "😭💧", label: "البقرة تبكي!",     speech: "بووو! أنا حزينة!",        cls: "cry" },
-            offer: { emoji: "👑🌶️🎁", label: "هدية أسطورية!", speech: "يا سلام! هدية خرافية!",   cls: "offer" }
+            hit:   { emoji: "💥", speech: "آخ! ليش ضربتني؟",       cls: "hit" },
+            eat:   { emoji: "🍌", speech: "أمممم! لذيذ جداً، شكراً!", cls: "eat" },
+            donut: { emoji: "🍩", speech: "أمممم! الدونت طري وحلو!", cls: "donut" },
+            cry:   { emoji: "😭", speech: "بووو! أنا حزينة!",        cls: "cry" },
+            offer: { emoji: "👑", speech: "يا سلام! هدية خرافية!",   cls: "offer" }
         };
 
-        // قائمة الـ 5 هدايا على اليسار
-        const GIFT_ITEMS = [
-            { gif: "cow-hit.gif",   action: "hit",   name: "ضربة / تيك توك",           desc: "تهتز البقرة من الضربة",        testGift: "TikTok" },
-            { gif: "cow-eat.gif",   action: "eat",   name: "وردة / موزة / برسيم",      desc: "تأكل وتنبسط وتنقّز",           testGift: "Rose" },
-            { gif: "cow-donut.gif", action: "donut", name: "دونات",                    desc: "تنقّز وتأكل دونت لذيذ",        testGift: "Donut" },
-            { gif: "cow-cry.gif",   action: "cry",   name: "قلوب / آيس كريم",          desc: "تبكي وتتحرك بحزن",            testGift: "Ice Cream" },
-            { gif: "cow-offer.gif", action: "offer", name: "فلفل / تاج / هدية كبيرة",  desc: "وضع أسطوري وتاج وبرسيم",       testGift: "Galaxy" }
-        ];
-
-        // ===== 1. رسم أول فريم من cow-cry.gif على Canvas ثابت =====
-        function drawStaticCow() {
-            const img = new Image();
-            img.src = "/assets/cow-cry.gif?poster=" + Date.now();
-            img.onload = () => {
-                const w = window.innerWidth || 1080;
-                const h = window.innerHeight || 1920;
-                idleCanvas.width = w;
-                idleCanvas.height = h;
-                const ctx = idleCanvas.getContext("2d");
-                const scale = Math.max(w / img.width, h / img.height);
-                const dw = img.width * scale;
-                const dh = img.height * scale;
-                const dx = (w - dw) / 2;
-                const dy = (h - dh) / 2;
-                ctx.clearRect(0, 0, w, h);
-                ctx.drawImage(img, dx, dy, dw, dh);
-            };
-            img.onerror = () => {
-                // احتياطي لو ما في cow-cry.gif
-                const w = window.innerWidth || 1080;
-                const h = window.innerHeight || 1920;
-                idleCanvas.width = w;
-                idleCanvas.height = h;
-                const ctx = idleCanvas.getContext("2d");
-                ctx.fillStyle = "#2b1620";
-                ctx.fillRect(0, 0, w, h);
-                ctx.font = `${Math.floor(w * 0.45)}px serif`;
-                ctx.textAlign = "center";
-                ctx.textBaseline = "middle";
-                ctx.fillText("🐮", w / 2, h / 2);
-            };
+        function getDefaultGif() {
+            if (!availableAssets || availableAssets.length === 0) return "";
+            const find = kw => availableAssets.find(f => f.toLowerCase().includes(kw));
+            return find("cry") || find("offer") || find("eat") || availableAssets[0];
         }
-        drawStaticCow();
-        window.addEventListener("resize", drawStaticCow);
 
-        // ===== 2. اختيار الـ GIF الموجود فعلاً =====
-        function pickGifForAction(action) {
-            const preferred = ACTION_GIF_MAP[action] || "cow-cry.gif";
-            if (!availableAssets || availableAssets.length === 0) return preferred;
-            if (availableAssets.includes(preferred)) return preferred;
-
-            // بحث مرن بالكلمات داخل أسماء الملفات الموجودة
+        function findFileForAction(action) {
+            if (!availableAssets || availableAssets.length === 0) return getDefaultGif();
             const lower = availableAssets.map(f => f.toLowerCase());
-            const find = (kw) => {
-                const idx = lower.findIndex(f => f.includes(kw));
-                return idx >= 0 ? availableAssets[idx] : null;
+            const matchKw = kws => {
+                for (const kw of kws) {
+                    const i = lower.findIndex(f => f.includes(kw));
+                    if (i >= 0) return availableAssets[i];
+                }
+                return null;
             };
-            if (action === "eat") return find("eat") || find("banana") || find("food") || availableAssets[0];
-            if (action === "donut") return find("donut") || find("eat") || availableAssets[0];
-            if (action === "offer") return find("offer") || find("crown") || find("pepper") || availableAssets[0];
-            if (action === "hit") return find("hit") || find("cry") || availableAssets[0];
-            return find("cry") || availableAssets[0];
+
+            if (action === "hit") return matchKw(["hit", "slap", "cry"]) || availableAssets[0];
+            if (action === "eat") return matchKw(["eat", "banana", "food", "offer"]) || availableAssets[0];
+            if (action === "donut") return matchKw(["donut", "eat", "offer"]) || availableAssets[0];
+            if (action === "cry") return matchKw(["cry", "tear", "offer"]) || availableAssets[0];
+            if (action === "offer") return matchKw(["offer", "crown", "pepper", "eat"]) || availableAssets[0];
+            return availableAssets[0];
         }
 
-        // ===== 3. تشغيل أكشن الهدية بوضوح =====
-        function playAction(action) {
+        function setDefaultImage() {
+            const def = getDefaultGif();
+            if (def) {
+                cowGif.src = `/assets/${encodeURIComponent(def)}?t=${Date.now()}`;
+                cowGif.style.display = "block";
+            } else {
+                cowGif.style.display = "none";
+                sceneWrap.style.background = "radial-gradient(circle at 50% 40%, #4a1c2c, #12080c)";
+            }
+        }
+
+        // تشغيل الهدية: يغير الـ GIF الموجود فعلاً + حركة قوية بدون إيموجي كبير
+        function playAction(action, forcedFile) {
             if (!ACTION_META[action]) action = "offer";
             const meta = ACTION_META[action];
             const token = ++actionToken;
             clearTimeout(actionTimer);
 
-            const gifFile = pickGifForAction(action);
+            const targetFile = forcedFile || findFileForAction(action);
+            if (targetFile) {
+                cowGif.style.display = "block";
+                cowGif.src = `/assets/${encodeURIComponent(targetFile)}?t=${Date.now()}`;
+            }
 
-            // إظهار صورة الحركة فوق الصورة الثابتة
-            actionImg.style.display = "block";
-            actionImg.src = `/assets/${gifFile}?t=${Date.now()}`;
-            actionImg.onerror = () => {
-                // لو فشلت الصورة، نرجّعها للـ cry بدل ما تختفي
-                if (!actionImg.src.includes("cow-cry.gif")) {
-                    actionImg.src = `/assets/cow-cry.gif?t=${Date.now()}`;
-                }
-            };
-
-            // حركة حاوية المشهد
-            sceneWrap.className = "scene-wrap playing " + meta.cls;
+            sceneWrap.className = "scene-wrap";
             void sceneWrap.offsetWidth;
+            sceneWrap.classList.add("act-" + meta.cls);
 
-            // إظهار الإيموجي والكلام الكبير وسط الشاشة
-            actionEmoji.textContent = meta.emoji;
-            actionLabel.textContent = meta.label;
-            actionVisual.classList.remove("show");
-            void actionVisual.offsetWidth;
-            actionVisual.classList.add("show");
-
-            // فلاش
-            flash.style.opacity = action === "offer" ? "0.4" : "0.16";
+            flash.style.opacity = action === "offer" ? "0.42" : "0.18";
             setTimeout(() => { flash.style.opacity = "0"; }, 120);
 
-            // بعد ما تخلص الهدية: رجّع الصورة الثابتة
-            const duration = action === "offer" ? 4200 : (action === "eat" || action === "donut" ? 3600 : 2600);
+            const duration = action === "offer" ? 3400 : (action === "eat" || action === "donut" ? 3200 : 2200);
             actionTimer = setTimeout(() => {
                 if (token !== actionToken) return;
-                actionImg.style.display = "none";
                 sceneWrap.className = "scene-wrap";
-                actionVisual.classList.remove("show");
+                setDefaultImage();
             }, duration);
+        }
+
+        function renderGiftGuide() {
+            // نعرض نفس الملفات الموجودة فعلاً بمجلد assets (حتى 5 ملفات)
+            const files = availableAssets.slice(0, 5);
+            if (files.length === 0) {
+                giftGuideList.innerHTML = '<div class="gg-empty">ما في صور بمجلد assets!</div>';
+                return;
+            }
+
+            const labels = {
+                hit:   { name: "ضربة (تيك توك)", desc: "تهتز البقرة وتتألم" },
+                eat:   { name: "أكل (وردة / موزة)", desc: "تنقز وتأكل برسيم" },
+                donut: { name: "دونات", desc: "تنقز وتأكل دونت" },
+                cry:   { name: "بكاء (قلوب / آيس كريم)", desc: "تبكي وتتحرك بحزن" },
+                offer: { name: "هدية كبيرة (فلفل / تاج)", desc: "وضع أسطوري وبرسيم" }
+            };
+
+            giftGuideList.innerHTML = files.map((file, idx) => {
+                const low = file.toLowerCase();
+                let action = "offer";
+                if (low.includes("hit")) action = "hit";
+                else if (low.includes("eat") || low.includes("banana")) action = "eat";
+                else if (low.includes("donut")) action = "donut";
+                else if (low.includes("cry")) action = "cry";
+                else if (low.includes("offer")) action = "offer";
+
+                const info = labels[action] || { name: file, desc: "هدية تفاعلية" };
+
+                return `
+                <div class="gift-guide-item" onclick="previewFile('${file}','${action}')">
+                    <img class="gg-thumb" src="/assets/${encodeURIComponent(file)}?thumb=1" alt="${info.name}">
+                    <div class="gg-text">
+                        <span class="gg-name">${info.name}</span>
+                        <span class="gg-desc">${info.desc}</span>
+                    </div>
+                </div>`;
+            }).join("");
+        }
+
+        function previewFile(file, action) {
+            unlockAudio();
+            const user = "ضيف_اللايف";
+            const meta = ACTION_META[action] || ACTION_META.offer;
+            addAlert(`${meta.emoji} ${user} أرسل ${file}!`);
+            playAction(action, file);
+            speakArabic(meta.speech);
+            fetch(`/test/gift/${encodeURIComponent(file.replace(/\.gif$/i, ""))}?user=${encodeURIComponent(user)}&count=1`).catch(() => {});
         }
 
         function speakArabic(text) {
             if (!speechEnabled || !("speechSynthesis" in window)) return;
             try {
                 window.speechSynthesis.cancel();
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = "ar-SA";
-                utterance.rate = 0.98;
-                utterance.pitch = 1.12;
-                utterance.volume = 1;
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = "ar-SA";
+                u.rate = 1.0;
+                u.pitch = 1.12;
+                u.volume = 1;
                 const voices = window.speechSynthesis.getVoices() || [];
-                const arabicVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ar"));
-                if (arabicVoice) utterance.voice = arabicVoice;
-                window.speechSynthesis.speak(utterance);
+                const ar = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ar"));
+                if (ar) u.voice = ar;
+                window.speechSynthesis.speak(u);
             } catch (e) {}
         }
 
@@ -453,45 +415,13 @@
             setTimeout(() => quickBar.classList.add("hidden"), 1200);
         }
 
-        // ===== 4. قائمة الهدايا على اليسار =====
-        function renderGiftGuide() {
-            const existing = GIFT_ITEMS.filter(item => {
-                if (!availableAssets || availableAssets.length === 0) return true;
-                return availableAssets.includes(item.gif);
-            });
-            const listToShow = existing.length ? existing : GIFT_ITEMS;
-
-            giftGuideList.innerHTML = listToShow.map(item => {
-                const gifToUse = pickGifForAction(item.action);
-                return `
-                <div class="gift-guide-item" onclick="previewGift('${item.testGift}','${item.action}')">
-                    <img class="gg-thumb" src="/assets/${gifToUse}?thumb=1" alt="${item.name}" onerror="this.style.display='none'">
-                    <div class="gg-text">
-                        <span class="gg-name">${item.name}</span>
-                        <span class="gg-desc">${item.desc}</span>
-                    </div>
-                </div>`;
-            }).join("");
-        }
-
-        // الضغط على الهدية يشغلها فوراً على الشاشة + يرسل للسيرفر
-        function previewGift(giftName, action) {
-            unlockAudio();
-            const user = "ضيف_اللايف";
-            const meta = ACTION_META[action] || ACTION_META.offer;
-            addAlert(`${meta.emoji} ${user} أرسل ${giftName}!`);
-            playAction(action);
-            speakArabic(`${user} أرسل ${giftName}. ${meta.speech}`);
-            fetch(`/test/gift/${encodeURIComponent(giftName)}?user=${encodeURIComponent(user)}&count=1`).catch(() => {});
-        }
-
         function addAlert(text) {
             const div = document.createElement("div");
             div.className = "alert";
             div.textContent = text;
             alerts.appendChild(div);
             while (alerts.children.length > 4) alerts.firstElementChild.remove();
-            setTimeout(() => { if (div.parentNode) div.remove(); }, 6500);
+            setTimeout(() => { if (div.parentNode) div.remove(); }, 6000);
         }
 
         function addComment(user, text) {
@@ -522,24 +452,22 @@
 
         function updateStatusUI() {
             if (!currentUsername) {
-                statusPill.textContent = "⚠️ ما في حساب مربوط — اضغط ربط الحساب";
+                statusPill.textContent = "⚠️ ما في حساب مربوط";
                 linkBtn.textContent = "🔗 ربط الحساب";
                 return;
             }
             if (currentState === "connected") {
-                statusPill.textContent = `🟢 متصل باللايف @${currentUsername}`;
+                statusPill.textContent = `🟢 متصل @${currentUsername}`;
                 linkBtn.textContent = `🔗 @${currentUsername} 🟢`;
             } else if (currentState === "connecting") {
-                statusPill.textContent = `🟡 جاري الاتصال بـ @${currentUsername}...`;
+                statusPill.textContent = `🟡 جاري الاتصال @${currentUsername}...`;
                 linkBtn.textContent = `🔗 @${currentUsername} 🟡`;
             } else {
-                const err = currentError ? ` (${currentError.slice(0, 40)})` : "";
-                statusPill.textContent = `🔴 غير متصل بـ @${currentUsername}${err}`;
+                statusPill.textContent = `🔴 غير متصل @${currentUsername}`;
                 linkBtn.textContent = `🔗 @${currentUsername} 🔴`;
             }
         }
 
-        // ===== 5. معالجة الأحداث الواردة (بدون تكرار) =====
         function handleEvent(data) {
             if (!data) return;
             if (data.id) {
@@ -570,7 +498,6 @@
             }
         }
 
-        // ===== 6. Polling كل 700ms (مضمون حتى لو WS فصل) =====
         async function pollEvents() {
             try {
                 const res = await fetch(`/api/poll?since=${lastEventId}`, { cache: "no-store" });
@@ -579,34 +506,28 @@
                 if (Array.isArray(data.assets) && data.assets.length > 0 && availableAssets.length === 0) {
                     availableAssets = data.assets;
                     renderGiftGuide();
+                    setDefaultImage();
                 }
                 currentUsername = data.username || currentUsername;
                 currentState = data.state || currentState;
                 currentError = data.error || "";
                 updateStatusUI();
                 if (Array.isArray(data.top)) renderLeaderboard(data.top);
-
-                if (Array.isArray(data.events)) {
-                    data.events.forEach(handleEvent);
-                }
+                if (Array.isArray(data.events)) data.events.forEach(handleEvent);
                 if (typeof data.last_id === "number" && data.last_id > lastEventId) {
-                    // تأكدنا من استلام كل القديم
                     lastEventId = data.last_id;
                 }
             } catch (e) {}
         }
-        setInterval(pollEvents, 700);
+        setInterval(pollEvents, 600);
         pollEvents();
 
-        // ===== 7. WebSocket للسرعة الإضافية =====
         function connectWS() {
             try {
                 const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
                 const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
                 ws.onmessage = (event) => {
-                    try {
-                        handleEvent(JSON.parse(event.data));
-                    } catch (e) {}
+                    try { handleEvent(JSON.parse(event.data)); } catch (e) {}
                 };
                 ws.onclose = () => setTimeout(connectWS, 2000);
                 ws.onerror = () => ws.close();
@@ -614,7 +535,6 @@
         }
         connectWS();
 
-        // ===== 8. نافذة ربط الحساب =====
         function openLinkModal() {
             modalStatus.textContent = currentUsername ? `الحساب الحالي: @${currentUsername} (${currentState})` : "ما في حساب مربوط حالياً";
             usernameInput.value = currentUsername || "";
@@ -641,13 +561,12 @@
             } catch (e) { modalStatus.textContent = "خطأ بالاتصال بالسيرفر"; }
         }
 
-        idleCanvas.addEventListener("click", () => {
+        cowGif.addEventListener("click", () => {
             unlockAudio();
             playAction("eat");
             speakArabic("أمممم! لذيذ!");
         });
 
-        renderGiftGuide();
         updateStatusUI();
         if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
     </script>
