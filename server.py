@@ -12,7 +12,8 @@ from TikTokLive.events import CommentEvent, ConnectEvent, GiftEvent
 
 load_dotenv()
 
-ACTIVE_USERNAME = os.getenv("TIKTOK_USERNAME", "").strip().lstrip("@")
+# افتراضي nova_scrolls إذا ما في ENV ولا ملف محفوظ
+ACTIVE_USERNAME = os.getenv("TIKTOK_USERNAME", "nova_scrolls").strip().lstrip("@")
 if os.path.isfile("tiktok_username.txt"):
     try:
         saved = open("tiktok_username.txt", "r", encoding="utf-8").read().strip().lstrip("@")
@@ -22,23 +23,36 @@ if os.path.isfile("tiktok_username.txt"):
         pass
 
 GIFT_ACTIONS = {
-    "rose": "hit",
-    "tiktok": "hit",
-    "finger heart": "hit",
+    # الوردة والموزة والبرسيم = أكل (cow-eat.gif)
+    "rose": "eat",
     "banana": "eat",
     "clover": "eat",
-    "hot pepper": "offer",
-    "pepper": "offer",
+    "sunflower": "eat",
+    "tiktok": "eat",
+
+    # الدونات
     "donut": "donut",
-    "little crown": "offer",
-    "crown": "offer",
+
+    # البكاء والحزن
     "ice cream": "cry",
     "hand hearts": "cry",
+    "perfume": "cry",
     "heart": "cry",
-    "hug": "cry",
+    "finger heart": "cry",
+    "love you": "cry",
+    "hugs": "cry",
+
+    # الهدايا الكبيرة / الفلفل / التاج = offer (تهديك برسيم ووضع خرافي)
+    "hot pepper": "offer",
+    "pepper": "offer",
+    "chili": "offer",
+    "little crown": "offer",
+    "crown": "offer",
     "galaxy": "offer",
     "universe": "offer",
     "lion": "offer",
+    "sports car": "offer",
+    "friendship necklace": "offer",
 }
 
 GIFT_DIAMONDS = {
@@ -52,6 +66,22 @@ leaderboard = {}
 live_task = None
 live_client = None
 live_state = "idle"
+
+
+def resolve_action(gift_name: str) -> str:
+    name = (gift_name or "").strip().lower()
+    if name in GIFT_ACTIONS:
+        return GIFT_ACTIONS[name]
+    # بحث مرن بالكلمات
+    if "rose" in name or "banana" in name or "clover" in name:
+        return "eat"
+    if "donut" in name:
+        return "donut"
+    if "cry" in name or "heart" in name or "ice" in name:
+        return "cry"
+    if "pepper" in name or "crown" in name or "galaxy" in name or "lion" in name:
+        return "offer"
+    return "offer"
 
 
 def update_leaderboard(user, avatar, diamonds, count=1):
@@ -105,14 +135,17 @@ def make_client(username):
 
     @c.on(GiftEvent)
     async def on_gift(event: GiftEvent):
-        if event.gift.streakable and not event.streaking:
-            return
+        # ما نتجاهل الهدية الوحيدة أبداً — نعالجها فوراً
         name = event.gift.name or ""
-        action = GIFT_ACTIONS.get(name.lower(), "generic")
-        avatar = event.user.avatar_thumb.url_list[0] if event.user.avatar_thumb else ""
+        action = resolve_action(name)
+        avatar = event.user.avatar_thumb.url_list[0] if event.user.avatar_thumb and event.user.avatar_thumb.url_list else ""
         diamonds = event.gift.diamond_count or GIFT_DIAMONDS.get(name.lower(), 10)
         count = event.repeat_count or 1
+
+        print(f"[GIFT] {event.user.nickname} -> {name} x{count} => {action}", flush=True)
+
         update_leaderboard(event.user.nickname, avatar, diamonds, count)
+
         await broadcast({
             "type": "gift",
             "user": event.user.nickname,
@@ -137,15 +170,16 @@ async def run_live_client(c):
         try:
             live_state = "connecting"
             await broadcast_status()
+            print(f"[LIVE] Connecting @{ACTIVE_USERNAME} ...", flush=True)
             await c.start()
         except asyncio.CancelledError:
             live_state = "idle"
             raise
         except Exception as e:
             live_state = "error"
-            print(f"[LIVE] error: {e}", flush=True)
+            print(f"[LIVE] Error: {e}", flush=True)
             await broadcast_status()
-        await asyncio.sleep(5)
+        await asyncio.sleep(4)
 
 
 async def switch_username(new_username: str):
@@ -265,7 +299,7 @@ async def websocket_endpoint(ws: WebSocket):
 
 @app.get("/test/gift/{gift_name}")
 async def test_gift(gift_name: str, user: str = "ضيف_اللايف", count: int = 1):
-    action = GIFT_ACTIONS.get(gift_name.lower(), "generic")
+    action = resolve_action(gift_name)
     diamonds = GIFT_DIAMONDS.get(gift_name.lower(), 10)
     update_leaderboard(user, "", diamonds, count)
     await broadcast({
