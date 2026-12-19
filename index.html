@@ -23,6 +23,7 @@
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #ffca28; }
   .dot.online { background: #00e676; box-shadow: 0 0 8px #00e676; }
 
+  /* ✅ قائمة الهدايا — شفافة + رموز كبيرة */
   .legend-card {
     position: fixed; top: 140px; left: 10px;
     width: min(210px, 46vw);
@@ -84,7 +85,7 @@
 <body>
 
 <div class="bg-stage" id="bgStage">
-  <img id="cowImage" alt="Cow">
+  <img id="cowImage" src="assets/cow-cry.gif" alt="Cow">
 </div>
 
 <div class="leaderboard-card">
@@ -157,171 +158,23 @@ let soundOn = true;
 let currentAction = 'cry';
 let actionResetTimer = null;
 let lastEventId = null;
-let lastSeq = null;
+let lastSeq = null;   // ✅ تسلسل الأحداث لسحبها بدون ما يسرقها تبويب ثاني
 let actionLocked = false;
-let playToken = 0;
+const preloaded = {};
 
-const FALLBACK_DURATION = 4000;
+const ACTION_DURATION = 4000;
 const giftQueue = [];
 
-let cowImage = document.getElementById('cowImage');
-cowImage.removeAttribute('src');
-
+const cowImage = document.getElementById('cowImage');
 const toastWrap = document.getElementById('toastWrap');
 const statusText = document.getElementById('statusText');
 const statusDot = document.getElementById('statusDot');
 const leaderboardBody = document.getElementById('leaderboardBody');
 const userBtn = document.getElementById('userBtn');
 
-/* ================= GIF binary utilities ================= */
+cowImage.addEventListener('error', () => console.error('❌ IMG ERROR:', cowImage.src));
+cowImage.addEventListener('load', () => console.log('✅ IMG LOADED:', cowImage.src));
 
-// نشيل بلوك NETSCAPE (loop) من الـ GIF عشان يشتغل مرة وحدة ويقف على آخر فريم
-function stripGifLoop(buffer) {
-  const b = new Uint8Array(buffer);
-  const NET = 'NETSCAPE2.0';
-  for (let i = 0; i < b.length - 19; i++) {
-    if (b[i] === 0x21 && b[i+1] === 0xFF && b[i+2] === 0x0B) {
-      let ok = true;
-      for (let j = 0; j < 11; j++) {
-        if (b[i+3+j] !== NET.charCodeAt(j)) { ok = false; break; }
-      }
-      if (ok) {
-        const out = new Uint8Array(b.length - 19);
-        out.set(b.subarray(0, i), 0);
-        out.set(b.subarray(i + 19), i);
-        return out.buffer;
-      }
-    }
-  }
-  return buffer;
-}
-
-// نقرأ مدة الـ GIF الحقيقية (مجموع تأخير كل الفريمات) + هل فيه loop
-function parseGifInfo(buffer) {
-  const b = new Uint8Array(buffer);
-  const info = { durationMs: 0, hasLoop: false };
-  if (b.length < 14) return info;
-  const hdr = String.fromCharCode(b[0], b[1], b[2], b[3], b[4], b[5]);
-  if (hdr !== 'GIF87a' && hdr !== 'GIF89a') return info;
-
-  let pos = 6;
-  const screenPacked = b[pos + 4];
-  pos += 7;
-  if (screenPacked & 0x80) pos += 3 * (1 << ((screenPacked & 0x07) + 1));
-
-  let totalDelay = 0;
-  let currentDelay = 0;
-  let guard = 0;
-
-  while (pos < b.length && guard++ < 20000) {
-    const marker = b[pos];
-    if (marker === 0x3B) break;
-
-    if (marker === 0x21) {
-      pos++;
-      const label = b[pos]; pos++;
-      if (label === 0xF9) {
-        const blockSize = b[pos]; pos++;
-        currentDelay = b[pos + 1] | (b[pos + 2] << 8);
-        pos += blockSize;
-        if (b[pos] === 0x00) pos++;
-      } else if (label === 0xFF) {
-        const nameSize = b[pos];
-        const name = String.fromCharCode(...b.slice(pos + 1, pos + 1 + nameSize));
-        pos += 1 + nameSize;
-        if (name.startsWith('NETSCAPE')) info.hasLoop = true;
-        while (pos < b.length) {
-          const subSize = b[pos]; pos++;
-          if (subSize === 0) break;
-          pos += subSize;
-        }
-      } else {
-        while (pos < b.length) {
-          const subSize = b[pos]; pos++;
-          if (subSize === 0) break;
-          pos += subSize;
-        }
-      }
-      continue;
-    }
-
-    if (marker === 0x2C) {
-      pos++;
-      const packed = b[pos + 8];
-      pos += 9;
-      if (packed & 0x80) pos += 3 * (1 << ((packed & 0x07) + 1));
-      pos++; // LZW min code size
-      while (pos < b.length) {
-        const subSize = b[pos]; pos++;
-        if (subSize === 0) break;
-        pos += subSize;
-      }
-      totalDelay += (currentDelay || 10);
-      currentDelay = 0;
-      continue;
-    }
-    break;
-  }
-  info.durationMs = totalDelay * 10;
-  return info;
-}
-
-/* ================= Blob cache ================= */
-const blobLoop = {};  // original (looping)
-const blobOnce = {};  // stripped loop (plays once)
-const gifInfo = {};
-
-async function preloadGifBlob(name) {
-  if (blobLoop[name]) return;
-  try {
-    const res = await fetch('assets/' + name, { cache: 'force-cache' });
-    if (!res.ok) { console.error('❌ fetch failed:', name, res.status); return; }
-    const buf = await res.arrayBuffer();
-
-    const info = parseGifInfo(buf);
-    gifInfo[name] = info;
-    console.log('📊', name, '→', info);
-
-    blobLoop[name] = URL.createObjectURL(new Blob([buf], { type: 'image/gif' }));
-
-    if (info.hasLoop) {
-      const patched = stripGifLoop(buf.slice(0));
-      blobOnce[name] = URL.createObjectURL(new Blob([patched], { type: 'image/gif' }));
-    } else {
-      blobOnce[name] = blobLoop[name];
-    }
-  } catch (e) {
-    console.error('❌ preloadGifBlob failed:', name, e);
-  }
-}
-
-async function preloadAllGifBlobs() {
-  const names = availableAssets.length ? availableAssets : [
-    'cow-cry.gif','cow-eat.gif','cow-donut.gif','cow-hit.gif','cow-offer.gif'
-  ];
-  await Promise.all(names.map(preloadGifBlob));
-}
-
-/* ================= Fresh img = GIF restart ================= */
-function createFreshImg(src, playOnce) {
-  const name = src.replace(/^.*\//, '');
-  const url = playOnce
-    ? (blobOnce[name] || blobLoop[name] || src)
-    : (blobLoop[name] || src);
-
-  const fresh = document.createElement('img');
-  fresh.id = 'cowImage';
-  fresh.alt = 'Cow';
-  fresh.addEventListener('error', () => console.error('❌ IMG ERROR:', fresh.src));
-  fresh.addEventListener('load', () => console.log('✅ IMG LOADED:', fresh.src, playOnce ? '(once)' : '(loop)'));
-  fresh.src = url;
-
-  cowImage.parentNode.replaceChild(fresh, cowImage);
-  cowImage = fresh;
-  return fresh;
-}
-
-/* ================= Action mapping ================= */
 function findFileForAction(action) {
     if (availableAssets && availableAssets.length > 0) {
         const lower = availableAssets.map(f => f.toLowerCase());
@@ -349,57 +202,60 @@ function assetUrl(action) {
   return (name.startsWith('assets/') || name.startsWith('/assets/')) ? name : ('assets/' + name);
 }
 
-/* ================= Playback ================= */
-function playGift(ev) {
-  const action = ev.action || 'eat';
-  const src = assetUrl(action);
-  const name = src.replace(/^.*\//, '');
-  const info = gifInfo[name] || {};
-  const duration = Math.max(1200, info.durationMs || FALLBACK_DURATION);
-  const myToken = ++playToken;
+function preloadImage(name) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => { preloaded[name] = true; console.log('✅ preloaded:', name); resolve(true); };
+    img.onerror = () => { preloaded[name] = false; console.error('❌ preload failed:', name); resolve(false); };
+    img.src = 'assets/' + name;
+  });
+}
 
-  console.log('➡️ playing:', action, '→', name, '| duration:', duration + 'ms', '| token:', myToken);
+async function preloadAllGifs() {
+  const names = availableAssets.length ? availableAssets : [
+    'cow-cry.gif','cow-eat.gif','cow-donut.gif','cow-hit.gif','cow-offer.gif'
+  ];
+  await Promise.all(names.map(preloadImage));
+}
 
-  actionLocked = true;
-  clearTimeout(actionResetTimer);
-  currentAction = action;
-
-  showToast(ev.user || 'مشاهد', ev.gift || 'هدية');
-  playBeep();
-
-  // ✅ playOnce=true → GIF يشتغل مرة وحدة ويقف على آخر فريم (بدون loop)
-  const fresh = createFreshImg(src, action !== 'cry');
-
-  const startTimer = () => {
-    if (myToken !== playToken) return;
-    actionResetTimer = setTimeout(() => {
-      if (myToken !== playToken) return;
-      actionLocked = false;
-      if (giftQueue.length > 0) {
-        processQueue();
-      } else {
-        // ✅ الرجوع للبكاء = loop (يظل يبكي للما تجي هدية جديدة)
-        createFreshImg(assetUrl('cry'), false);
-        currentAction = 'cry';
-      }
-    }, duration);
-  };
-
-  if (fresh.complete && fresh.naturalWidth > 0) {
-    startTimer();
-  } else {
-    fresh.addEventListener('load', startTimer, { once: true });
-    fresh.addEventListener('error', startTimer, { once: true });
-    setTimeout(startTimer, 2000);
+// ✅ forceRestart يعيد تشغيل الـ GIF من أول (مهم لحركة البكاء لأنها الحالة الافتراضية)
+function showAction(src, forceRestart) {
+  if (forceRestart) {
+    const bust = src + (src.includes('?') ? '&' : '?') + 'r=' + Date.now();
+    cowImage.src = bust;
+    return;
+  }
+  if (cowImage.getAttribute('src') !== src) {
+    cowImage.src = src;
   }
 }
 
-/* ================= Queue ================= */
+function playGift(ev) {
+  const action = ev.action || 'eat';
+  const src = assetUrl(action);
+  console.log('➡️ playing:', action, '→', src);
+
+  showAction(src, action === 'cry');  // ✅ البكاء يعيد تشغيل الحركة بوضوح
+  currentAction = action;
+  showToast(ev.user || 'مشاهد', ev.gift || 'هدية');
+  playBeep();
+
+  actionLocked = true;
+  clearTimeout(actionResetTimer);
+  actionResetTimer = setTimeout(() => {
+    actionLocked = false;
+    if (giftQueue.length > 0) {
+      processQueue();
+    } else {
+      showAction(assetUrl('cry'));
+      currentAction = 'cry';
+    }
+  }, ACTION_DURATION);
+}
+
 function enqueueGift(ev) {
   const action = ev.action || 'eat';
-  const shouldMerge = (action !== 'cry' && action !== 'offer');
-
-  if (shouldMerge) {
+  if (action !== 'cry') {
     if (actionLocked && currentAction === action) {
       showToast(ev.user || 'مشاهد', ev.gift || 'هدية');
       playBeep();
@@ -413,7 +269,6 @@ function enqueueGift(ev) {
       return;
     }
   }
-
   giftQueue.push(ev);
   processQueue();
 }
@@ -421,10 +276,10 @@ function enqueueGift(ev) {
 function processQueue() {
   if (actionLocked) return;
   if (giftQueue.length === 0) return;
-  playGift(giftQueue.shift());
+  const next = giftQueue.shift();
+  playGift(next);
 }
 
-/* ================= UI ================= */
 function showToast(user, gift) {
   const el = document.createElement('div');
   el.className = 'toast';
@@ -461,7 +316,6 @@ function renderLeaderboard(top) {
   }).join('');
 }
 
-/* ================= Polling ================= */
 function handlePollResult(data) {
   const st = data.status || {};
   if (st.connected) {
@@ -494,11 +348,12 @@ async function pollLoop() {
     const data = await res.json();
 
     if (lastSeq === null) {
+      // ✅ أول اتصال: نتجاهل المخزون القديم ونبدأ من آخر تسلسل
       lastSeq = (typeof data.latestSeq === 'number') ? data.latestSeq : 0;
       handlePollResult({ status: data.status, events: [] });
     } else {
       if (typeof data.latestSeq === 'number') {
-        if (data.latestSeq < lastSeq) lastSeq = data.latestSeq;
+        if (data.latestSeq < lastSeq) lastSeq = data.latestSeq; // السيرفر أعيد تشغيله
         lastSeq = data.latestSeq;
       }
       handlePollResult(data);
@@ -507,16 +362,14 @@ async function pollLoop() {
   setTimeout(pollLoop, 450);
 }
 
-/* ================= Bootstrap ================= */
 async function loadAssets() {
   try {
     const res = await fetch('/api/assets', { cache: 'no-store' });
     const data = await res.json();
     availableAssets = data.assets || [];
   } catch (e) { availableAssets = []; }
-  await preloadAllGifBlobs();
-  console.log('🎯 blobs ready:', Object.keys(blobLoop));
-  createFreshImg(assetUrl('cry'), false); // البكاء = loop
+  await preloadAllGifs();
+  showAction(assetUrl('cry'));
 }
 
 function toggleSound() {
@@ -569,7 +422,6 @@ function saveUser() {
 }
 
 window.simulateGift = function(action = 'offer', user = 'تجربة', gift = 'Galaxy') {
-  playToken++;
   clearTimeout(actionResetTimer);
   actionLocked = false;
   giftQueue.length = 0;
@@ -579,7 +431,7 @@ window.simulateGift = function(action = 'offer', user = 'تجربة', gift = 'Ga
 const _testParams = new URLSearchParams(location.search);
 const _testAction = _testParams.get('test');
 if (_testAction) {
-  setTimeout(() => window.simulateGift(_testAction, 'تجربة', 'هدية تجريبية'), 1500);
+  setTimeout(() => window.simulateGift(_testAction, 'تجربة', 'هدية تجريبية'), 1200);
 }
 
 loadAssets().then(() => pollLoop());
