@@ -23,7 +23,6 @@
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #ffca28; }
   .dot.online { background: #00e676; box-shadow: 0 0 8px #00e676; }
 
-  /* ✅ قائمة الهدايا — شفافة + رموز كبيرة */
   .legend-card {
     position: fixed; top: 140px; left: 10px;
     width: min(210px, 46vw);
@@ -85,7 +84,7 @@
 <body>
 
 <div class="bg-stage" id="bgStage">
-  <img id="cowImage" src="assets/cow-cry.gif" alt="Cow">
+  <img id="cowImage" alt="Cow">
 </div>
 
 <div class="leaderboard-card">
@@ -154,27 +153,70 @@
 
 <script>
 let availableAssets = [];
+let blobUrls = {};           // اسم الملف → blob URL (معزول بالذاكرة، تحميل فوري)
 let soundOn = true;
 let currentAction = 'cry';
 let actionResetTimer = null;
 let lastEventId = null;
-let lastSeq = null;   // ✅ تسلسل الأحداث لسحبها بدون ما يسرقها تبويب ثاني
+let lastSeq = null;
 let actionLocked = false;
-const preloaded = {};
+let playToken = 0;           // ✅ حماية من المؤقتات القديمة
 
-const ACTION_DURATION = 4000;
+const ACTION_DURATION = 4000;      // هدايا عادية
+const OFFER_DURATION  = 6500;      // 👑 الهدية الأسطورية — وقت أطول حتى تظهر كاملة
 const giftQueue = [];
 
-const cowImage = document.getElementById('cowImage');
+// cowImage متغير (وليس ثابت) لأننا نستبدل العنصر عند كل حركة لضمان إعادة تشغيل الـ GIF
+let cowImage = document.getElementById('cowImage');
+cowImage.removeAttribute('src');
+
 const toastWrap = document.getElementById('toastWrap');
 const statusText = document.getElementById('statusText');
 const statusDot = document.getElementById('statusDot');
 const leaderboardBody = document.getElementById('leaderboardBody');
 const userBtn = document.getElementById('userBtn');
 
-cowImage.addEventListener('error', () => console.error('❌ IMG ERROR:', cowImage.src));
-cowImage.addEventListener('load', () => console.log('✅ IMG LOADED:', cowImage.src));
+/* ================= Blob Preload ================= */
+async function preloadGifBlob(name) {
+  if (blobUrls[name]) return blobUrls[name];
+  try {
+    const res = await fetch('assets/' + name, { cache: 'force-cache' });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    blobUrls[name] = url;
+    return url;
+  } catch (e) {
+    console.error('❌ preloadGifBlob failed:', name, e);
+    return null;
+  }
+}
 
+async function preloadAllGifBlobs() {
+  const names = availableAssets.length ? availableAssets : [
+    'cow-cry.gif','cow-eat.gif','cow-donut.gif','cow-hit.gif','cow-offer.gif'
+  ];
+  await Promise.all(names.map(preloadGifBlob));
+}
+
+/* ================= Fresh img element = GIF restart ================= */
+function createFreshImg(src) {
+  const name = src.replace(/^.*\//, '');
+  const blobUrl = blobUrls[name] || src;
+
+  const fresh = document.createElement('img');
+  fresh.id = 'cowImage';
+  fresh.alt = 'Cow';
+  fresh.addEventListener('error', () => console.error('❌ IMG ERROR:', fresh.src));
+  fresh.addEventListener('load', () => console.log('✅ IMG LOADED:', fresh.src));
+  fresh.src = blobUrl;
+
+  cowImage.parentNode.replaceChild(fresh, cowImage);
+  cowImage = fresh;
+  return fresh;
+}
+
+/* ================= Gift → Action ================= */
 function findFileForAction(action) {
     if (availableAssets && availableAssets.length > 0) {
         const lower = availableAssets.map(f => f.toLowerCase());
@@ -202,60 +244,55 @@ function assetUrl(action) {
   return (name.startsWith('assets/') || name.startsWith('/assets/')) ? name : ('assets/' + name);
 }
 
-function preloadImage(name) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => { preloaded[name] = true; console.log('✅ preloaded:', name); resolve(true); };
-    img.onerror = () => { preloaded[name] = false; console.error('❌ preload failed:', name); resolve(false); };
-    img.src = 'assets/' + name;
-  });
-}
-
-async function preloadAllGifs() {
-  const names = availableAssets.length ? availableAssets : [
-    'cow-cry.gif','cow-eat.gif','cow-donut.gif','cow-hit.gif','cow-offer.gif'
-  ];
-  await Promise.all(names.map(preloadImage));
-}
-
-// ✅ forceRestart يعيد تشغيل الـ GIF من أول (مهم لحركة البكاء لأنها الحالة الافتراضية)
-function showAction(src, forceRestart) {
-  if (forceRestart) {
-    const bust = src + (src.includes('?') ? '&' : '?') + 'r=' + Date.now();
-    cowImage.src = bust;
-    return;
-  }
-  if (cowImage.getAttribute('src') !== src) {
-    cowImage.src = src;
-  }
-}
-
+/* ================= Playback ================= */
 function playGift(ev) {
   const action = ev.action || 'eat';
+  const duration = (action === 'offer') ? OFFER_DURATION : ACTION_DURATION;
   const src = assetUrl(action);
-  console.log('➡️ playing:', action, '→', src);
+  const myToken = ++playToken;
 
-  showAction(src, action === 'cry');  // ✅ البكاء يعيد تشغيل الحركة بوضوح
-  currentAction = action;
-  showToast(ev.user || 'مشاهد', ev.gift || 'هدية');
-  playBeep();
+  console.log('➡️ playing:', action, '→', src, '(duration', duration, 'ms)');
 
   actionLocked = true;
   clearTimeout(actionResetTimer);
-  actionResetTimer = setTimeout(() => {
-    actionLocked = false;
-    if (giftQueue.length > 0) {
-      processQueue();
-    } else {
-      showAction(assetUrl('cry'));
-      currentAction = 'cry';
-    }
-  }, ACTION_DURATION);
+  currentAction = action;
+
+  showToast(ev.user || 'مشاهد', ev.gift || 'هدية');
+  playBeep();
+
+  const fresh = createFreshImg(src);
+
+  // ✅ ابدأ المؤقت فقط بعد ما الصورة تتحمّل فعلاً (مع احتياطي 2 ثانية)
+  const startResetTimer = () => {
+    if (myToken !== playToken) return;  // تجاهل مؤقتات قديمة
+    actionResetTimer = setTimeout(() => {
+      if (myToken !== playToken) return;
+      actionLocked = false;
+      if (giftQueue.length > 0) {
+        processQueue();
+      } else {
+        createFreshImg(assetUrl('cry'));
+        currentAction = 'cry';
+      }
+    }, duration);
+  };
+
+  if (fresh.complete && fresh.naturalWidth > 0) {
+    startResetTimer();
+  } else {
+    fresh.addEventListener('load', startResetTimer, { once: true });
+    fresh.addEventListener('error', startResetTimer, { once: true });
+    setTimeout(startResetTimer, 2000); // شبكة أمان
+  }
 }
 
+/* ================= Queue ================= */
 function enqueueGift(ev) {
   const action = ev.action || 'eat';
-  if (action !== 'cry') {
+  // ✅ offer و cry لا يندمجان — كل هدية تُشغّل حركتها
+  const shouldMerge = (action !== 'cry' && action !== 'offer');
+
+  if (shouldMerge) {
     if (actionLocked && currentAction === action) {
       showToast(ev.user || 'مشاهد', ev.gift || 'هدية');
       playBeep();
@@ -269,6 +306,7 @@ function enqueueGift(ev) {
       return;
     }
   }
+
   giftQueue.push(ev);
   processQueue();
 }
@@ -276,10 +314,10 @@ function enqueueGift(ev) {
 function processQueue() {
   if (actionLocked) return;
   if (giftQueue.length === 0) return;
-  const next = giftQueue.shift();
-  playGift(next);
+  playGift(giftQueue.shift());
 }
 
+/* ================= UI helpers ================= */
 function showToast(user, gift) {
   const el = document.createElement('div');
   el.className = 'toast';
@@ -316,6 +354,7 @@ function renderLeaderboard(top) {
   }).join('');
 }
 
+/* ================= Polling ================= */
 function handlePollResult(data) {
   const st = data.status || {};
   if (st.connected) {
@@ -348,12 +387,11 @@ async function pollLoop() {
     const data = await res.json();
 
     if (lastSeq === null) {
-      // ✅ أول اتصال: نتجاهل المخزون القديم ونبدأ من آخر تسلسل
       lastSeq = (typeof data.latestSeq === 'number') ? data.latestSeq : 0;
       handlePollResult({ status: data.status, events: [] });
     } else {
       if (typeof data.latestSeq === 'number') {
-        if (data.latestSeq < lastSeq) lastSeq = data.latestSeq; // السيرفر أعيد تشغيله
+        if (data.latestSeq < lastSeq) lastSeq = data.latestSeq;
         lastSeq = data.latestSeq;
       }
       handlePollResult(data);
@@ -362,14 +400,16 @@ async function pollLoop() {
   setTimeout(pollLoop, 450);
 }
 
+/* ================= Bootstrap ================= */
 async function loadAssets() {
   try {
     const res = await fetch('/api/assets', { cache: 'no-store' });
     const data = await res.json();
     availableAssets = data.assets || [];
   } catch (e) { availableAssets = []; }
-  await preloadAllGifs();
-  showAction(assetUrl('cry'));
+  await preloadAllGifBlobs();
+  console.log('🎯 blobs ready:', Object.keys(blobUrls));
+  createFreshImg(assetUrl('cry'));
 }
 
 function toggleSound() {
@@ -421,7 +461,9 @@ function saveUser() {
     }).catch(() => alert('خطأ في الاتصال بالسيرفر'));
 }
 
+// تجربة (تلغي الطابور والحركة الحالية)
 window.simulateGift = function(action = 'offer', user = 'تجربة', gift = 'Galaxy') {
+  playToken++;
   clearTimeout(actionResetTimer);
   actionLocked = false;
   giftQueue.length = 0;
@@ -431,7 +473,7 @@ window.simulateGift = function(action = 'offer', user = 'تجربة', gift = 'Ga
 const _testParams = new URLSearchParams(location.search);
 const _testAction = _testParams.get('test');
 if (_testAction) {
-  setTimeout(() => window.simulateGift(_testAction, 'تجربة', 'هدية تجريبية'), 1200);
+  setTimeout(() => window.simulateGift(_testAction, 'تجربة', 'هدية تجريبية'), 1500);
 }
 
 loadAssets().then(() => pollLoop());
